@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useKeyHandler } from '../keyboard/dispatcher'
 import { useProjectStore } from '../store/projectStore'
 import { useUIStore } from '../store/uiStore'
 import {
@@ -82,26 +83,28 @@ export function LayoutTabs() {
       if (rootRef.current?.contains(target) || menuRef.current?.contains(target)) return
       closeMenu(false)
     }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return
-      e.stopPropagation()
-      closeMenu(true)
-    }
     // A fixed menu doesn't follow its button, so anything that moves the
     // button (strip scroll, window resize) closes the menu instead.
     const onMoved = () => closeMenu(true)
     const strip = tabsRef.current
     document.addEventListener('mousedown', onDocPointerDown)
-    document.addEventListener('keydown', onKeyDown, true)
     strip?.addEventListener('scroll', onMoved)
     window.addEventListener('resize', onMoved)
     return () => {
       document.removeEventListener('mousedown', onDocPointerDown)
-      document.removeEventListener('keydown', onKeyDown, true)
       strip?.removeEventListener('scroll', onMoved)
       window.removeEventListener('resize', onMoved)
     }
   }, [menuFor, closeMenu])
+
+  useKeyHandler(
+    (e) => {
+      if (e.key !== 'Escape') return
+      closeMenu(true)
+      return true
+    },
+    { overlay: true, enabled: menuFor !== null },
+  )
 
   function handleMenuKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     const entries = [

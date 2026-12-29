@@ -3,7 +3,6 @@
 Short backlog. One themed branch/PR per chunk; delete items as they ship. Keep docs and comments brief.
 
 ## Cleanup
-- One keyboard dispatcher: 7 components add their own `keydown` listener (App, LayoutCanvas, Toolbar, MenuBar, LayoutTabs, ShortcutSheet, ExportPngDialog), each re-checking `isTypingTarget`. Route through `keyboard/shortcuts.ts` with a modal priority stack.
 - Per-entity-kind registry (hit test, bounds, move, rotate, drag preview) so SelectTool, `removeEntities`, `computeSelectionBox`, `canvas/layers/dragPreview.ts` and PropertiesPanel stop branching per kind by hand. Do before groups/circles.
 - `commit(fn)` helper wrapping `historyStore.pushSnapshot` + mutation; ~13 call sites push manually today.
 - "Import image" is an action, not a tool (`selectTool` special-cases `'image'` in `components/toolbarTools.ts`).

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUIStore } from '../store/uiStore'
 import { useProjectStore } from '../store/projectStore'
 import { useHistoryStore } from '../store/historyStore'
-import { formatShortcut, isTypingTarget, matchesShortcut } from '../keyboard/shortcuts'
+import { formatShortcut, matchesShortcut } from '../keyboard/shortcuts'
+import { useKeyHandler } from '../keyboard/dispatcher'
 import { buildMenus } from './menus'
 import styles from './MenuBar.module.css'
 
@@ -48,45 +49,34 @@ export function MenuBar({ onOpenSettings, onOpenShortcuts }: MenuBarProps = {}) 
       onOpenShortcuts,
     ],
   )
-  // Read by the keydown listener below, which is registered once - so
-  // shortcuts see the current enabled/checked state rather than the one at mount.
-  const menusRef = useRef(menus)
-  menusRef.current = menus
-
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpenMenu(null)
     }
-    function onKeyDown(e: KeyboardEvent) {
-      if (isTypingTarget(e.target)) return
-      if (e.key === 'Escape') {
-        setOpenMenu(null)
+    document.addEventListener('mousedown', onDocClick)
+    return () => document.removeEventListener('mousedown', onDocClick)
+  }, [])
+
+  // Menu shortcuts dispatch from the entries themselves, so an entry can't
+  // advertise a dead key (#24). Disabled entries still swallow their key so
+  // Backspace/Ctrl+S don't fall through to the browser.
+  useKeyHandler((e) => {
+    if (e.key === 'Escape') {
+      setOpenMenu(null)
+      return
+    }
+    for (const menu of menus) {
+      for (const entry of menu.entries) {
+        if (entry === 'separator' || !entry.shortcutId) continue
+        // App owns '?'.
+        if (entry.shortcutId === 'help.shortcuts') continue
+        if (!matchesShortcut(e, entry.shortcutId)) continue
+        e.preventDefault()
+        if (!entry.disabled) entry.onSelect?.()
         return
       }
-      // Every menu shortcut is dispatched from the menu entries themselves,
-      // so an entry can't advertise a key that does nothing (#24). Disabled
-      // entries still swallow their key: Backspace outside a field would
-      // otherwise "navigate back" in some browsers, and Ctrl+S/Ctrl+= would
-      // fall through to the browser's own save/zoom.
-      for (const menu of menusRef.current) {
-        for (const entry of menu.entries) {
-          if (entry === 'separator' || !entry.shortcutId) continue
-          // The Help entry's '?' toggles the sheet; App owns that binding.
-          if (entry.shortcutId === 'help.shortcuts') continue
-          if (!matchesShortcut(e, entry.shortcutId)) continue
-          e.preventDefault()
-          if (!entry.disabled) entry.onSelect?.()
-          return
-        }
-      }
     }
-    document.addEventListener('mousedown', onDocClick)
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', onDocClick)
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [])
+  })
 
   return (
     <div className={styles.menuBar} ref={rootRef}>

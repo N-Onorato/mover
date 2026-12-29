@@ -22,7 +22,8 @@ import type { PointerModifiers } from './tools/types'
 import type { Point } from '../types/project'
 import { pixelsPerUnitFor } from '../utils/scale'
 import { setStage } from './stageRegistry'
-import { isTypingTarget, matchesShortcut } from '../keyboard/shortcuts'
+import { matchesShortcut } from '../keyboard/shortcuts'
+import { useKeyHandler } from '../keyboard/dispatcher'
 import { toWorld, toWorldPerSetting, pointerToWorld, livePixelsPerUnit } from './pointerToWorld'
 import { useMouseGestures } from './useMouseGestures'
 import { useTouchGestures } from './useTouchGestures'
@@ -86,31 +87,25 @@ export function LayoutCanvas() {
     return () => setStage(null)
   }, [])
 
-  // Keyboard: space for pan, tool key events
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (isTypingTarget(e.target)) return
-      // Space-drag pan - SHORTCUTS['canvas.pan'] in keyboard/shortcuts.ts.
-      if (e.code === 'Space') {
-        isSpaceHeld.current = true
-        e.preventDefault()
-        return
-      }
-      if (matchesShortcut(e, 'drawing.cancel') && useUIStore.getState().pendingPlacementDefId) {
-        useUIStore.getState().setPendingPlacement(null)
-        return
-      }
-      activeTool().onKeyDown(e)
+  // Space-drag pan (SHORTCUTS['canvas.pan']), placement cancel, tool keys.
+  useKeyHandler((e) => {
+    if (e.code === 'Space') {
+      isSpaceHeld.current = true
+      e.preventDefault()
+      return
     }
+    if (matchesShortcut(e, 'drawing.cancel') && useUIStore.getState().pendingPlacementDefId) {
+      useUIStore.getState().setPendingPlacement(null)
+      return
+    }
+    activeTool().onKeyDown(e)
+  })
+  useEffect(() => {
     function onKeyUp(e: KeyboardEvent) {
       if (e.code === 'Space') isSpaceHeld.current = false
     }
-    window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('keyup', onKeyUp)
-    }
+    return () => window.removeEventListener('keyup', onKeyUp)
   }, [isSpaceHeld])
 
   const handlePointerDown = useCallback(

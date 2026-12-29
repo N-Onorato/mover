@@ -11,7 +11,7 @@ import { InteriorWallLayer } from '../canvas/layers/InteriorWallLayer'
 import { FurnitureLayer } from '../canvas/layers/FurnitureLayer'
 import { pixelsPerUnitFor } from '../utils/scale'
 import { activeFurnitureLayout } from '../project/layouts'
-import { findShortcut, isTypingTarget } from '../keyboard/shortcuts'
+import { useKeyHandler } from '../keyboard/dispatcher'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import {
   EXPORT_SCALES,
@@ -110,28 +110,14 @@ function ExportPngDialogBody() {
   const effectiveArea: ExportArea =
     (area === 'selection' && !hasSelection) || (area === 'view' && !viewport) ? 'content' : area
 
-  // Modal keyboard handling, as ShortcutSheet does it: a capture-phase window
-  // listener runs ahead of the app's own (bubble-phase) key handlers, so
-  // Delete or Ctrl+Z cannot reach the canvas behind the dialog, and Escape
-  // closes this without also cancelling a room being drawn. Keys aimed at a
-  // field are left to flow on to it (the file name's Enter handling needs
-  // them); the canvas's handler already ignores typing targets.
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        e.preventDefault()
-        hide()
-        return
-      }
-      if (isTypingTarget(e.target)) return
-      e.stopPropagation()
-      // Keep Ctrl+S / Ctrl+= from reaching the browser's own binding.
-      if ((e.ctrlKey || e.metaKey) && findShortcut(e, 'global')) e.preventDefault()
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [hide])
+  useKeyHandler(
+    (e) => {
+      if (e.key !== 'Escape') return
+      hide()
+      return true
+    },
+    { modal: true },
+  )
 
   useEffect(() => {
     const previous = document.activeElement
