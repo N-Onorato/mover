@@ -18,7 +18,7 @@ import {
 import type { FurnitureInstance, Project, ReferenceImage, Room } from '../types/project'
 import { PROJECT_VERSION } from '../types/project'
 
-const ALL: ContentInclude = { rooms: true, furniture: true, referenceImages: true, annotations: true }
+const ALL: ContentInclude = { rooms: true, furniture: true, referenceImages: true }
 
 function room(patch: Partial<Room> = {}): Room {
   return {

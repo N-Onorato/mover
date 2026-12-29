@@ -185,6 +185,8 @@ Notes on `ImageCalibration`:
 
 ## Annotations
 
+Not rendered or editable yet; kept in the schema so files round-trip.
+
 ```ts
 type Annotation = TextLabel | DimensionLine
 

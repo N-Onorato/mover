@@ -9,7 +9,6 @@ import { ReferenceImageLayer } from '../canvas/layers/ReferenceImageLayer'
 import { RoomLayer } from '../canvas/layers/RoomLayer'
 import { InteriorWallLayer } from '../canvas/layers/InteriorWallLayer'
 import { FurnitureLayer } from '../canvas/layers/FurnitureLayer'
-import { AnnotationLayer } from '../canvas/layers/AnnotationLayer'
 import { pixelsPerUnitFor } from '../utils/scale'
 import { activeFurnitureLayout } from '../project/layouts'
 import { findShortcut, isTypingTarget } from '../keyboard/shortcuts'
@@ -95,7 +94,6 @@ function ExportPngDialogBody() {
   // Starts as the canvas shows it.
   const [includeGrid, setIncludeGrid] = useState(showGrid)
   const [includeImages, setIncludeImages] = useState(true)
-  const [includeAnnotations, setIncludeAnnotations] = useState(true)
   const [background, setBackground] = useState<ExportBackground>('project')
   const [customColor, setCustomColor] = useState('#ffffff')
   const [scale, setScale] = useState<ExportScale>(1)
@@ -148,7 +146,6 @@ function ExportPngDialogBody() {
       rooms: showLayers.rooms,
       furniture: showLayers.furniture,
       referenceImages: includeImages && showLayers.referenceImages,
-      annotations: includeAnnotations && showLayers.annotations,
     }
     if (effectiveArea === 'view') {
       if (!viewport) return null
@@ -167,7 +164,6 @@ function ExportPngDialogBody() {
     layoutId,
     showLayers,
     includeImages,
-    includeAnnotations,
     selectedIds,
     view,
     viewport,
@@ -301,7 +297,6 @@ function ExportPngDialogBody() {
                     <RoomLayer pixelsPerUnit={ppu} />
                     <InteriorWallLayer pixelsPerUnit={ppu} units={settings.units} />
                     <FurnitureLayer pixelsPerUnit={ppu} layoutId={layoutId} />
-                    {includeAnnotations && <AnnotationLayer />}
                   </Stage>
                 </div>
               </div>
@@ -360,7 +355,6 @@ function ExportPngDialogBody() {
             <div className={styles.sectionTitle}>Include</div>
             <CheckChoice label="Grid" checked={includeGrid} onChange={setIncludeGrid} />
             <CheckChoice label="Reference images" checked={includeImages} onChange={setIncludeImages} />
-            <CheckChoice label="Annotations" checked={includeAnnotations} onChange={setIncludeAnnotations} />
             <div className={styles.hint}>
               Layers hidden in the Layers panel stay hidden in the export.
             </div>

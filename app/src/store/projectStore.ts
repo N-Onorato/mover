@@ -6,9 +6,7 @@ import type {
   InteriorWall,
   FurnitureInstance,
   FurnitureLayout,
-  FurnitureDefinition,
   ReferenceImage,
-  Annotation,
 } from '../types/project'
 import { PROJECT_VERSION } from '../types/project'
 import { useHistoryStore } from './historyStore'
@@ -118,15 +116,9 @@ interface ProjectStore {
   removeFurnitureLayout: (id: string) => void
   setActiveFurnitureLayout: (id: string) => void
 
-  addCustomDef: (def: FurnitureDefinition) => void
-  updateCustomDef: (id: string, patch: Partial<FurnitureDefinition>) => void
-
   addReferenceImage: (image: ReferenceImage) => void
   updateReferenceImage: (id: string, patch: Partial<ReferenceImage>) => void
   removeReferenceImage: (id: string) => void
-
-  addAnnotation: (annotation: Annotation) => void
-  updateAnnotation: (id: string, patch: Partial<Annotation>) => void
 
   markSaved: () => void
 }
@@ -195,7 +187,6 @@ export const useProjectStore = create<ProjectStore>((set) => ({
               ? l
               : { ...l, furnitureInstances: kept }
           }),
-          annotations: s.project.annotations.filter((a) => !idSet.has(a.id)),
           referenceImages: s.project.referenceImages.filter((img) => !idSet.has(img.id)),
         },
         isDirty: true,
@@ -343,25 +334,6 @@ export const useProjectStore = create<ProjectStore>((set) => ({
         : s,
     ),
 
-  addCustomDef: (def) =>
-    set((s) => ({
-      project: {
-        ...s.project,
-        customFurnitureDefs: [...s.project.customFurnitureDefs, def],
-      },
-      isDirty: true,
-    })),
-  updateCustomDef: (id, patch) =>
-    set((s) => ({
-      project: {
-        ...s.project,
-        customFurnitureDefs: s.project.customFurnitureDefs.map((d) =>
-          d.id === id ? { ...d, ...patch } : d,
-        ),
-      },
-      isDirty: true,
-    })),
-
   addReferenceImage: (image) =>
     set((s) => ({
       project: {
@@ -385,25 +357,6 @@ export const useProjectStore = create<ProjectStore>((set) => ({
       project: {
         ...s.project,
         referenceImages: s.project.referenceImages.filter((img) => img.id !== id),
-      },
-      isDirty: true,
-    })),
-
-  addAnnotation: (annotation) =>
-    set((s) => ({
-      project: {
-        ...s.project,
-        annotations: [...s.project.annotations, annotation],
-      },
-      isDirty: true,
-    })),
-  updateAnnotation: (id, patch) =>
-    set((s) => ({
-      project: {
-        ...s.project,
-        annotations: s.project.annotations.map((a) =>
-          a.id === id ? ({ ...a, ...patch } as Annotation) : a,
-        ),
       },
       isDirty: true,
     })),

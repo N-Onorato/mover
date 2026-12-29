@@ -8,7 +8,7 @@ Grounded in a full audit of `app/src` (52 files, ~6,300 lines) done 2026-07-18. 
 
 These are real, confirmed issues in the repo today — not hypotheticals. Treat this section as a punch list, not aspirational prose.
 
-> **Status 2026-10-06:** #1-#4, #6, #7, #9 and #10 are resolved. View math (`BASE_PIXELS_PER_UNIT`, `pixelsPerUnitFor`, `screenToWorld`, `clampScale`, zoom anchoring) lives once in `utils/scale.ts`; the unused `ScaleConfig` API was dropped. LayoutCanvas's gesture state lives in `canvas/useMouseGestures.ts` (pan, wheel zoom, O1 release-outside-canvas) and `canvas/useTouchGestures.ts`; pointer projection is plain functions in `canvas/pointerToWorld.ts` reading the live view from `useUIStore.getState()`, so no `useCoordinateTransform` hook was needed. Hooks are `hooks/useSelectedEntity.ts` and `hooks/useSnapshotOnce.ts`. Open: #5 (AnnotationLayer stub); #8 is partly addressed (ImageTool, layouts, library, exportPng now have tests; `uiStore`, `RoomTool`, `InteriorWallTool` still don't).
+> **Status 2026-10-06:** #1-#4, #6, #7, #9 and #10 are resolved. View math (`BASE_PIXELS_PER_UNIT`, `pixelsPerUnitFor`, `screenToWorld`, `clampScale`, zoom anchoring) lives once in `utils/scale.ts`; the unused `ScaleConfig` API was dropped. LayoutCanvas's gesture state lives in `canvas/useMouseGestures.ts` (pan, wheel zoom, O1 release-outside-canvas) and `canvas/useTouchGestures.ts`; pointer projection is plain functions in `canvas/pointerToWorld.ts` reading the live view from `useUIStore.getState()`, so no `useCoordinateTransform` hook was needed. Hooks are `hooks/useSelectedEntity.ts` and `hooks/useSnapshotOnce.ts`. #5 resolved 2026-12-29 by removing the annotation tool/layer (the `Annotation` type stays for file compatibility). Open: #8 is partly addressed (ImageTool, layouts, library, exportPng now have tests; `uiStore`, `RoomTool`, `InteriorWallTool` still don't).
 
 | # | Issue | Location | Fix |
 |---|-------|----------|-----|
@@ -42,10 +42,10 @@ These are real, confirmed issues in the repo today — not hypotheticals. Treat 
 
 ## 4. Lint / CI gates worth adding
 
-The repo has `oxlint` configured (`app/.oxlintrc.json`) and a `lint` script, but `.github/workflows/deploy.yml` only builds and deploys — it does not appear to run `npm test` or `npm run lint` as a gate. Recommended:
+`deploy.yml` runs lint, tests and build on push to `main`. Still worth adding:
 
 - Add a `no-console` rule (or restrict to `console.warn`/`error`) to catch the class of issue in finding #2 before merge.
-- Run `npm run lint` and `npm test` in CI on every PR, not just on deploy to `main`.
+- Run the same checks on PRs, not only on `main`.
 - Consider `oxlint`'s `no-unused-vars`/dead-export detection (or a `ts-prune`-style check) to catch zero-importer modules going forward.
 
 ## 5. Test coverage priorities

@@ -42,14 +42,12 @@ src/
       ReferenceImageLayer.tsx
       RoomLayer.tsx
       FurnitureLayer.tsx
-      AnnotationLayer.tsx
       SelectionLayer.tsx    # Selection box, handles
     tools/
       SelectTool.ts
       RoomTool.ts           # Room drawing state machine
       FurnitureTool.ts      # Drag-from-panel placement
       ImageTool.ts          # Reference image transforms
-      AnnotationTool.ts
 
   components/
     Toolbar.tsx             # Tool switcher, zoom controls
@@ -71,7 +69,6 @@ src/
     save.ts                 # Serialize project to JSON
     load.ts                 # Deserialize + validate
     exportPng.ts
-    exportSvg.ts
 
   utils/
     geometry.ts             # Point, Rect, Polygon math
@@ -94,7 +91,6 @@ Stage
   Layer: reference-images   (locked by default)
   Layer: rooms
   Layer: furniture
-  Layer: annotations
   Layer: ui-overlay         (selection handles, in-progress drawing, dimension preview)
 ```
 

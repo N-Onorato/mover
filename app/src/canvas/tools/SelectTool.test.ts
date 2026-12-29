@@ -97,7 +97,6 @@ describe('SelectTool.onPointerDown furniture hit-testing', () => {
         referenceImages: true,
         rooms: false,
         furniture: false,
-        annotations: false,
       },
     })
     useProjectStore.setState((s) => ({
@@ -155,7 +154,6 @@ describe('SelectTool marquee selection', () => {
         referenceImages: false,
         rooms: false,
         furniture: false,
-        annotations: false,
       },
     })
     useProjectStore.setState((s) => ({
@@ -243,7 +241,6 @@ describe('SelectTool multi-item drag (#27)', () => {
         referenceImages: true,
         rooms: false,
         furniture: false,
-        annotations: false,
       },
     })
     useProjectStore.setState((s) => ({
@@ -374,7 +371,6 @@ describe('SelectTool reference-image click priority (#33)', () => {
         referenceImages: false,
         rooms: false,
         furniture: false,
-        annotations: false,
       },
     })
     useProjectStore.setState((s) => ({
@@ -507,7 +503,6 @@ describe('SelectTool reference-image drag (#30)', () => {
         referenceImages: false,
         rooms: false,
         furniture: false,
-        annotations: false,
       },
     })
     useProjectStore.setState((s) => ({
@@ -671,7 +666,6 @@ describe('SelectTool stuck-gesture recovery (#41)', () => {
         referenceImages: true,
         rooms: false,
         furniture: false,
-        annotations: false,
       },
     })
     useProjectStore.setState((s) => ({
@@ -789,7 +783,6 @@ describe('SelectTool multi-selection box (#47)', () => {
         referenceImages: false,
         rooms: false,
         furniture: false,
-        annotations: false,
       },
     })
     useProjectStore.setState((s) => ({

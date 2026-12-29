@@ -78,7 +78,6 @@ function handleSelectAll() {
   const ids = [
     ...(lockedLayers.rooms ? [] : project.rooms.map((r) => r.id)),
     ...(lockedLayers.furniture ? [] : activeFurnitureInstances(project).map((f) => f.id)),
-    ...(lockedLayers.annotations ? [] : project.annotations.map((a) => a.id)),
     ...(lockedLayers.referenceImages ? [] : project.referenceImages.map((img) => img.id)),
   ]
   setSelection(ids)
