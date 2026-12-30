@@ -10,7 +10,6 @@ Short backlog. One themed branch/PR per chunk; delete items as they ship. Keep d
 - Metric projects place catalog pieces with inch values as cm (60" sofa -> 60 cm); `definitionDefaults` never converts.
 
 ## Features
-- Copy/paste, duplicate (Ctrl+D), arrow-key nudge
 - Object list panel like Figma (order, groups, per-item visibility/lock, rename) replacing category-only LayerPanel
 - Per-object z-order (paint order + reversed hit-test)
 - Groups (move/select together)

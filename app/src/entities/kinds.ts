@@ -35,6 +35,14 @@ export interface EntityWriter {
   updateReferenceImage(id: string, patch: Partial<ReferenceImage>): void
 }
 
+/** The project-store adds paste needs. */
+export interface EntityAdder {
+  addRoom(room: Room): void
+  addInteriorWall(wall: InteriorWall): void
+  addFurniture(instance: FurnitureInstance): void
+  addReferenceImage(image: ReferenceImage): void
+}
+
 export interface KindDef<E> {
   /** On-canvas entities; furniture comes from the active layout. */
   list(project: Project): E[]
@@ -47,6 +55,8 @@ export interface KindDef<E> {
   rotate(e: E, pivot: Point, delta: number): E
   /** Writes back what translate/rotate change. */
   save(store: EntityWriter, e: E): void
+  /** Inserts a new entity; furniture goes into the active layout. */
+  add(store: EntityAdder, e: E): void
 }
 
 const visibleUnlocked = (e: { visible: boolean; locked: boolean }) => e.visible && !e.locked
@@ -60,6 +70,7 @@ export const KINDS: { [K in EntityKind]: KindDef<EntityTypes[K]> } = {
     translate: (r, dx, dy) => ({ ...r, points: translatePoints(r.points, dx, dy) }),
     rotate: (r, pivot, delta) => ({ ...r, points: rotatePoints(r.points, pivot, delta) }),
     save: (s, r) => s.updateRoom(r.id, { points: r.points }),
+    add: (s, r) => s.addRoom(r),
   },
   interiorWall: {
     list: (p) => p.interiorWalls,
@@ -75,6 +86,7 @@ export const KINDS: { [K in EntityKind]: KindDef<EntityTypes[K]> } = {
     },
     rotate: (w, pivot, delta) => ({ ...w, ...rotateInteriorWall(w, pivot, delta) }),
     save: (s, w) => s.updateInteriorWall(w.id, { a: w.a, b: w.b }),
+    add: (s, w) => s.addInteriorWall(w),
   },
   furniture: {
     list: activeFurnitureInstances,
@@ -84,6 +96,7 @@ export const KINDS: { [K in EntityKind]: KindDef<EntityTypes[K]> } = {
     translate: (f, dx, dy) => ({ ...f, x: f.x + dx, y: f.y + dy }),
     rotate: (f, pivot, delta) => ({ ...f, ...rotateFurniture(f, pivot, delta) }),
     save: (s, f) => s.updateFurniture(f.id, { x: f.x, y: f.y, rotation: f.rotation }),
+    add: (s, f) => s.addFurniture(f),
   },
   referenceImage: {
     list: (p) => p.referenceImages,
@@ -98,6 +111,7 @@ export const KINDS: { [K in EntityKind]: KindDef<EntityTypes[K]> } = {
     rotate: (img, pivot, delta) => ({ ...img, ...rotateImage(img, pivot, delta) }),
     save: (s, img) =>
       s.updateReferenceImage(img.id, { x: img.x, y: img.y, rotation: img.rotation, calibration: img.calibration }),
+    add: (s, img) => s.addReferenceImage(img),
   },
 }
 

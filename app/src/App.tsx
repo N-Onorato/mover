@@ -13,11 +13,13 @@ import { MobileDrawer } from './components/MobileDrawer'
 import { ShortcutSheet } from './components/ShortcutSheet'
 import { LayoutWorkspace } from './canvas/LayoutWorkspace'
 import { useProjectStore } from './store/projectStore'
+import { getInteractionMode, useUIStore } from './store/uiStore'
 import { useLibraryStore } from './store/libraryStore'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { isCoarsePointer } from './utils/pointer'
 import { matchesShortcut } from './keyboard/shortcuts'
 import { useKeyHandler } from './keyboard/dispatcher'
+import { nudgeSelection } from './project/editActions'
 import { loadFromLocalStorage } from './io/load'
 import { saveToLocalStorage } from './io/save'
 import { embedLibrary } from './furniture/library'
@@ -71,6 +73,16 @@ export default function App() {
     },
     { enabled: !isCoarsePointer },
   )
+
+  useKeyHandler((e) => {
+    if (!matchesShortcut(e, 'canvas.nudge')) return
+    const ui = useUIStore.getState()
+    if (ui.activeTool !== 'select' || ui.selectedIds.length === 0 || getInteractionMode(ui) !== 'idle') return
+    const step = e.shiftKey ? useProjectStore.getState().project.settings.gridSize : 1
+    const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]!
+    nudgeSelection(dir[0] * step, dir[1] * step)
+    return true
+  })
 
   const workspaceLayout = useDefaultLayout({ id: 'mover-workspace-layout', storage: localStorage })
   const sidebarLayout = useDefaultLayout({ id: 'mover-right-sidebar', storage: localStorage })

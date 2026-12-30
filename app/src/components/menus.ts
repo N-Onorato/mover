@@ -8,6 +8,7 @@ import { downloadProject } from '../io/save'
 import { openProjectFile, LoadError } from '../io/load'
 import { embedLibrary } from '../furniture/library'
 import { openExportPngDialog } from './exportPngDialogStore'
+import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from '../project/editActions'
 import { startImageImport } from '../canvas/tools/ImageTool'
 import { activeFurnitureInstances } from '../project/layouts'
 import type { ShortcutId } from '../keyboard/shortcuts'
@@ -147,6 +148,11 @@ export function buildMenus({
       entries: [
         { label: 'Undo', shortcutId: 'undo', disabled: !canUndo, onSelect: handleUndo },
         { label: 'Redo', shortcutId: 'redo', disabled: !canRedo, onSelect: handleRedo },
+        'separator',
+        { label: 'Cut', shortcutId: 'cut', disabled: !hasSelection, onSelect: cutSelection },
+        { label: 'Copy', shortcutId: 'copy', disabled: !hasSelection, onSelect: copySelection },
+        { label: 'Paste', shortcutId: 'paste', onSelect: pasteClipboard },
+        { label: 'Duplicate', shortcutId: 'duplicate', disabled: !hasSelection, onSelect: duplicateSelection },
         'separator',
         {
           label: 'Delete Selected',
