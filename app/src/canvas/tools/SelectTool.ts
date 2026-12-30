@@ -1,3 +1,4 @@
+import { roundLength } from '../../utils/units'
 import type { FurnitureInstance, Point, Project, ReferenceImage } from '../../types/project'
 import { useUIStore, type MultiDragState } from '../../store/uiStore'
 import { useProjectStore } from '../../store/projectStore'
@@ -841,10 +842,10 @@ export const SelectTool: ToolHandlers = {
       if (f && moved) {
         useHistoryStore.getState().pushSnapshot(project)
         useProjectStore.getState().updateFurniture(f.id, {
-          x: dragState.currentX,
-          y: dragState.currentY,
-          width: dragState.currentWidth,
-          depth: dragState.currentDepth,
+          x: roundLength(dragState.currentX),
+          y: roundLength(dragState.currentY),
+          width: roundLength(dragState.currentWidth),
+          depth: roundLength(dragState.currentDepth),
         })
       }
       setDragState(null)

@@ -1,5 +1,10 @@
 export type UnitSystem = 'imperial' | 'metric'
 
+/** Round a length to 0.1 unit - the precision drags commit and pieces save at. */
+export function roundLength(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
 export function formatLength(value: number, units: UnitSystem): string {
   if (units === 'metric') {
     if (value >= 100) return `${(value / 100).toFixed(2)} m`

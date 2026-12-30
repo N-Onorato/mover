@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseLength } from './units'
+import { parseLength, roundLength } from './units'
 
 describe('parseLength', () => {
   describe('imperial', () => {
@@ -55,5 +55,13 @@ describe('parseLength', () => {
   it('allows zero when requireNonZero is false', () => {
     const result = parseLength('0', 'imperial', { requireNonZero: false })
     expect(result).toEqual({ ok: true, value: 0 })
+  })
+})
+
+describe('roundLength', () => {
+  it('rounds to one decimal', () => {
+    expect(roundLength(35.98)).toBe(36)
+    expect(roundLength(35.94)).toBe(35.9)
+    expect(roundLength(12.3456789)).toBe(12.3)
   })
 })
