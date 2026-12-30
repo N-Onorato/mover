@@ -53,13 +53,16 @@ export function objectGroups(project: Project, defName: (defId: string) => strin
   ]
 }
 
-type Flags = { visible?: boolean; locked?: boolean; name?: string }
+type Flags = { visible?: boolean; locked?: boolean; name?: string; fillColor?: string }
 
-/** Writes visibility, lock or a new name; furniture's name is its label. */
+/** Writes visibility, lock, fill or a new name; furniture's name is its label. */
 export function patchObject(store: EntityWriter, { kind, entity }: AnyEntity, patch: Flags) {
   const { name, ...flags } = patch
   if (kind === 'furniture') store.updateFurniture(entity.id, name === undefined ? flags : { ...flags, label: name })
   else if (kind === 'room') store.updateRoom(entity.id, name === undefined ? flags : { ...flags, name })
-  else if (kind === 'referenceImage') store.updateReferenceImage(entity.id, name === undefined ? flags : { ...flags, name })
+  else if (kind === 'referenceImage') {
+    const { fillColor: _, ...imageFlags } = flags
+    store.updateReferenceImage(entity.id, name === undefined ? imageFlags : { ...imageFlags, name })
+  }
 }
 

@@ -77,7 +77,13 @@ button.chevron:hover { background: #444; color: #eee; }
 .swatch {
   width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; margin: 0 4px 0 2px;
   border: 1px solid #ffffff33; background-size: cover; background-position: center;
+  position: relative;
 }
+/* Invisible picker over the dot, padded out so it is easy to hit. */
+.swatchInput {
+  position: absolute; inset: -5px; width: auto; height: auto; opacity: 0; padding: 0; border: 0; cursor: pointer;
+}
+.swatch:has(.swatchInput):hover { outline: 1px solid #aaa; outline-offset: 1px; }
 .groupLabel { cursor: pointer; }
 .itemRow { cursor: default; padding-top: 3px; padding-bottom: 3px; }
 .itemRow .label { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

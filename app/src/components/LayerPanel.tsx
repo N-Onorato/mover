@@ -3,6 +3,7 @@ import { useUIStore } from '../store/uiStore'
 import { useProjectStore } from '../store/projectStore'
 import { useLibraryStore } from '../store/libraryStore'
 import { commit } from '../store/commit'
+import { useSnapshotOnce } from '../hooks/useSnapshotOnce'
 import { findDefinition } from '../furniture/catalog'
 import { findPiece } from '../furniture/resolve'
 import { objectGroups, patchObject, type ObjectRow } from './objectList'
@@ -109,6 +110,8 @@ function ItemRow({
     } else setSelection([entity.id])
   }
   const patch = (p: Parameters<typeof patchObject>[2]) => commit((s) => patchObject(s, row.item, p))
+  // A colour drag fires many changes; snapshot once per picker session.
+  const colorSnapshot = useSnapshotOnce()
 
   const { kind } = row.item
   const reorderable = kind !== 'interiorWall' && !editing
@@ -183,7 +186,21 @@ function ItemRow({
             ? { backgroundImage: `url("${row.swatch.src}")` }
             : { background: row.swatch.fill, borderColor: row.swatch.stroke }
         }
-      />
+      >
+        {row.editable && 'fill' in row.swatch && (
+          <input
+            type="color"
+            className={styles.swatchInput}
+            value={row.swatch.fill}
+            title="Change colour"
+            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onPointerDown={colorSnapshot.take}
+            onChange={(e) => patchObject(useProjectStore.getState(), row.item, { fillColor: e.target.value })}
+            onBlur={colorSnapshot.release}
+          />
+        )}
+      </span>
       {editing ? (
         <input
           className={styles.rename}
