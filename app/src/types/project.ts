@@ -48,6 +48,15 @@ export interface FurnitureLayout {
   id: string
   name: string
   furnitureInstances: FurnitureInstance[]
+  /** Furniture groups (project/groups.ts). Missing in older files. */
+  groups?: FurnitureGroup[]
+}
+
+/** Nests up to MAX_GROUP_DEPTH deep via parentId; members point at it by groupId. */
+export interface FurnitureGroup {
+  id: string
+  name: string
+  parentId: string | null
 }
 
 export interface ProjectSettings {
@@ -138,6 +147,8 @@ export interface FurnitureInstance {
   label: string | null
   locked: boolean
   visible: boolean
+  /** Innermost group holding this piece. */
+  groupId?: string | null
 }
 
 export interface ImageCalibration {

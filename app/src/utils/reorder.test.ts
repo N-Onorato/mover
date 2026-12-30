@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveNextTo } from './reorder'
+import { moveBlock, moveNextTo } from './reorder'
 import { useProjectStore } from '../store/projectStore'
 import { activeFurnitureInstances } from '../project/layouts'
 import type { FurnitureInstance } from '../types/project'
@@ -19,7 +19,7 @@ describe('moveNextTo', () => {
   })
 })
 
-describe('reorderEntity', () => {
+describe('reorderEntities', () => {
   it('reorders furniture within the active layout', () => {
     const f = (id: string) => ({ id }) as FurnitureInstance
     useProjectStore.setState((s) => ({
@@ -29,7 +29,15 @@ describe('reorderEntity', () => {
         activeFurnitureLayoutId: 'l1',
       },
     }))
-    useProjectStore.getState().reorderEntity('furniture', 'a', 'c', true)
+    useProjectStore.getState().reorderEntities('furniture', ['a'], ['c'], true)
     expect(ids(activeFurnitureInstances(useProjectStore.getState().project))).toBe('bca')
+  })
+})
+
+describe('moveBlock', () => {
+  it('moves a block in front of another block', () => {
+    const list = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }))
+    expect(moveBlock(list, ['a', 'b'], ['c', 'd'], true).map((x) => x.id)).toEqual(['c', 'd', 'a', 'b', 'e'])
+    expect(moveBlock(list, ['d', 'e'], ['a', 'b'], false).map((x) => x.id)).toEqual(['d', 'e', 'a', 'b', 'c'])
   })
 })

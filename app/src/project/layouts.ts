@@ -71,10 +71,12 @@ export function mapActiveLayoutFurniture(
  * currency of selection and deletion (`removeEntities`), so two layouts
  * sharing an instance id would let a delete in one silently hit the other. */
 export function duplicateFurnitureLayout(layout: FurnitureLayout, name: string): FurnitureLayout {
-  return createFurnitureLayout(
+  // Group ids can stay: groups are only looked up within their own layout.
+  const copy = createFurnitureLayout(
     name,
     layout.furnitureInstances.map((f) => ({ ...f, id: crypto.randomUUID() })),
   )
+  return layout.groups ? { ...copy, groups: layout.groups } : copy
 }
 
 /** "Layout 3" / "Kitchen plan (copy) 2" - the first name in the series that

@@ -8,7 +8,14 @@ import { downloadProject } from '../io/save'
 import { openProjectFile, LoadError } from '../io/load'
 import { embedLibrary } from '../furniture/library'
 import { openExportPngDialog } from './exportPngDialogStore'
-import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from '../project/editActions'
+import {
+  copySelection,
+  cutSelection,
+  duplicateSelection,
+  groupSelected,
+  pasteClipboard,
+  ungroupSelected,
+} from '../project/editActions'
 import { startImageImport } from '../canvas/tools/ImageTool'
 import { activeFurnitureInstances } from '../project/layouts'
 import type { ShortcutId } from '../keyboard/shortcuts'
@@ -110,6 +117,8 @@ export interface MenuState {
   units: 'imperial' | 'metric'
   rulerMode: 'feet-inches' | 'simple'
   hasSelection: boolean
+  canGroup: boolean
+  canUngroup: boolean
   canUndo: boolean
   canRedo: boolean
   onOpenSettings?: () => void
@@ -122,6 +131,8 @@ export function buildMenus({
   units,
   rulerMode,
   hasSelection,
+  canGroup,
+  canUngroup,
   canUndo,
   canRedo,
   onOpenSettings,
@@ -153,6 +164,9 @@ export function buildMenus({
         { label: 'Copy', shortcutId: 'copy', disabled: !hasSelection, onSelect: copySelection },
         { label: 'Paste', shortcutId: 'paste', onSelect: pasteClipboard },
         { label: 'Duplicate', shortcutId: 'duplicate', disabled: !hasSelection, onSelect: duplicateSelection },
+        'separator',
+        { label: 'Group', shortcutId: 'group', disabled: !canGroup, onSelect: groupSelected },
+        { label: 'Ungroup', shortcutId: 'ungroup', disabled: !canUngroup, onSelect: ungroupSelected },
         'separator',
         {
           label: 'Delete Selected',
