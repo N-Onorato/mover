@@ -1,8 +1,8 @@
+import { commit } from '../store/commit'
 import { ZOOM_STEP } from '../utils/scale'
 import { useKeyHandler } from '../keyboard/dispatcher'
 import { useUIStore } from '../store/uiStore'
 import { useProjectStore } from '../store/projectStore'
-import { useHistoryStore } from '../store/historyStore'
 import { formatShortcut, matchesShortcut } from '../keyboard/shortcuts'
 import { TOOLBAR_TOOLS, selectTool } from './toolbarTools'
 import styles from './Toolbar.module.css'
@@ -29,8 +29,7 @@ export function Toolbar({ onToggleCatalog, onTogglePanels }: Props = {}) {
   })
 
   const handleToggleSnapToGrid = () => {
-    useHistoryStore.getState().pushSnapshot(useProjectStore.getState().project)
-    useProjectStore.getState().toggleSnapToGrid()
+    commit((s) => s.toggleSnapToGrid())
   }
 
   return (

@@ -1,6 +1,6 @@
+import { commit } from '../store/commit'
 import { useProjectStore } from '../store/projectStore'
 import { useUIStore } from '../store/uiStore'
-import { useHistoryStore } from '../store/historyStore'
 import {
   activeFurnitureLayout,
   createFurnitureLayout,
@@ -50,42 +50,36 @@ export function activateFurnitureLayout(layoutId: string): void {
 
 /** New empty variant of the same room shell, switched to on creation. */
 export function createFurnitureLayoutAndActivate(): void {
-  const { project, addFurnitureLayout } = useProjectStore.getState()
-  useHistoryStore.getState().pushSnapshot(project)
+  const { project } = useProjectStore.getState()
   clearFurnitureSelection()
-  addFurnitureLayout(createFurnitureLayout(nextLayoutName(project.furnitureLayouts)))
+  commit((s) => s.addFurnitureLayout(createFurnitureLayout(nextLayoutName(project.furnitureLayouts))))
 }
 
 /** Copy of an existing layout - the usual way to start a variant, since you
  * want to move a few pieces rather than re-place all of them. */
 export function duplicateFurnitureLayoutAndActivate(layoutId: string): void {
-  const { project, addFurnitureLayout } = useProjectStore.getState()
+  const { project } = useProjectStore.getState()
   const source = findFurnitureLayout(project, layoutId)
   if (!source) return
-  useHistoryStore.getState().pushSnapshot(project)
   clearFurnitureSelection()
-  addFurnitureLayout(
+  commit((s) => s.addFurnitureLayout(
     duplicateFurnitureLayout(
       source,
       uniqueLayoutName(project.furnitureLayouts, `${source.name} copy`),
     ),
-  )
+  ))
 }
 
 export function renameFurnitureLayout(layoutId: string, name: string): void {
-  const { project, renameFurnitureLayout: rename } = useProjectStore.getState()
-  useHistoryStore.getState().pushSnapshot(project)
-  rename(layoutId, name)
+  commit((s) => s.renameFurnitureLayout(layoutId, name))
 }
 
 /** Deleting the last layout is refused by the store, so this is safe to call
  * from a menu that hasn't re-checked the count. */
 export function deleteFurnitureLayout(layoutId: string): void {
-  const { project, removeFurnitureLayout } = useProjectStore.getState()
-  if (project.furnitureLayouts.length <= 1) return
-  useHistoryStore.getState().pushSnapshot(project)
+  if (useProjectStore.getState().project.furnitureLayouts.length <= 1) return
   clearFurnitureSelection()
-  removeFurnitureLayout(layoutId)
+  commit((s) => s.removeFurnitureLayout(layoutId))
   // A deleted layout must not linger in the comparison set, or the compare
   // view would keep a slot open for a layout that no longer exists. With only
   // one layout left there is nothing to compare it against, so compare mode

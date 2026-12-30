@@ -1,8 +1,8 @@
+import { commit } from '../store/commit'
 import { useMemo, useState } from 'react'
 import type { FurnitureInstance } from '../types/project'
 import { useLibraryStore } from '../store/libraryStore'
 import { useProjectStore } from '../store/projectStore'
-import { useHistoryStore } from '../store/historyStore'
 import { useUIStore } from '../store/uiStore'
 import { pieceFromInstance } from '../furniture/library'
 import { formatLength } from '../utils/units'
@@ -26,7 +26,6 @@ const NEW_PIECE = '__new__'
  * resolve. */
 export function SaveToSetDialog({ instance, onClose }: Props) {
   const units = useProjectStore((s) => s.project.settings.units)
-  const updateFurniture = useProjectStore((s) => s.updateFurniture)
   const library = useLibraryStore((s) => s.library)
   const createSet = useLibraryStore((s) => s.createSet)
   const savePiece = useLibraryStore((s) => s.savePiece)
@@ -75,8 +74,7 @@ export function SaveToSetDialog({ instance, onClose }: Props) {
     // A real project change, so one snapshot - and none at all when saving
     // over the piece this item already matches.
     if (Object.keys(patch).length > 0) {
-      useHistoryStore.getState().pushSnapshot(useProjectStore.getState().project)
-      updateFurniture(instance.id, patch)
+      commit((s) => s.updateFurniture(instance.id, patch))
     }
     // Show the user where it landed.
     setCatalogTab('sets')

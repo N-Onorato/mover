@@ -1,8 +1,8 @@
+import { commit } from '../../store/commit'
 import { roundLength } from '../../utils/units'
 import type { FurnitureInstance, Point, Project } from '../../types/project'
 import { useUIStore } from '../../store/uiStore'
 import { useProjectStore } from '../../store/projectStore'
-import { useHistoryStore } from '../../store/historyStore'
 import {
   angle,
   distance,
@@ -302,11 +302,9 @@ export const SelectTool: ToolHandlers = {
             if (doubleClicked) {
               lastClickMs = 0
               lastClickEdge = null
-              const { project } = useProjectStore.getState()
-              useHistoryStore.getState().pushSnapshot(project)
               const nextPoints = pts.slice()
               nextPoints.splice(i + 1, 0, worldPt)
-              useProjectStore.getState().updateRoom(room.id, { points: nextPoints })
+              commit((s) => s.updateRoom(room.id, { points: nextPoints }))
               setSelection([room.id])
               setSelectedWall(null)
               setInteractionMode('idle')
@@ -612,8 +610,7 @@ export const SelectTool: ToolHandlers = {
       const room = project.rooms.find((r) => r.id === dragState.roomId)
       const moved = room ? !pointsEqual(room.points, dragState.currentPoints) : false
       if (room && moved) {
-        useHistoryStore.getState().pushSnapshot(project)
-        useProjectStore.getState().updateRoom(room.id, { points: dragState.currentPoints })
+        commit((s) => s.updateRoom(room.id, { points: dragState.currentPoints }))
       }
       setDragState(null)
       setInteractionMode('idle')
@@ -626,8 +623,7 @@ export const SelectTool: ToolHandlers = {
       const { dx, dy } = dragState
       if (dx !== 0 || dy !== 0) {
         const { project } = useProjectStore.getState()
-        useHistoryStore.getState().pushSnapshot(project)
-        transformEntities(project, dragState.ids, useProjectStore.getState(), (def, e) => def.translate(e, dx, dy))
+        commit((s) => transformEntities(project, dragState.ids, s, (def, e) => def.translate(e, dx, dy)))
       }
       setDragState(null)
       setInteractionMode('idle')
@@ -639,8 +635,7 @@ export const SelectTool: ToolHandlers = {
       const { delta, pivot } = dragState
       if (delta !== 0) {
         const { project } = useProjectStore.getState()
-        useHistoryStore.getState().pushSnapshot(project)
-        transformEntities(project, dragState.ids, useProjectStore.getState(), (def, e) => def.rotate(e, pivot, delta))
+        commit((s) => transformEntities(project, dragState.ids, s, (def, e) => def.rotate(e, pivot, delta)))
       }
       setDragState(null)
       setInteractionMode('idle')
@@ -655,10 +650,7 @@ export const SelectTool: ToolHandlers = {
         ? !pointsEqual([wall.a, wall.b], [dragState.currentA, dragState.currentB])
         : false
       if (wall && moved) {
-        useHistoryStore.getState().pushSnapshot(project)
-        useProjectStore
-          .getState()
-          .updateInteriorWall(wall.id, { a: dragState.currentA, b: dragState.currentB })
+        commit((s) => s.updateInteriorWall(wall.id, { a: dragState.currentA, b: dragState.currentB }))
       }
       setDragState(null)
       setInteractionMode('idle')
@@ -676,13 +668,14 @@ export const SelectTool: ToolHandlers = {
           f.depth !== dragState.currentDepth
         : false
       if (f && moved) {
-        useHistoryStore.getState().pushSnapshot(project)
-        useProjectStore.getState().updateFurniture(f.id, {
-          x: roundLength(dragState.currentX),
-          y: roundLength(dragState.currentY),
-          width: roundLength(dragState.currentWidth),
-          depth: roundLength(dragState.currentDepth),
-        })
+        commit((s) =>
+          s.updateFurniture(f.id, {
+            x: roundLength(dragState.currentX),
+            y: roundLength(dragState.currentY),
+            width: roundLength(dragState.currentWidth),
+            depth: roundLength(dragState.currentDepth),
+          }),
+        )
       }
       setDragState(null)
       setInteractionMode('idle')
@@ -695,8 +688,7 @@ export const SelectTool: ToolHandlers = {
       const f = activeFurnitureInstances(project).find((ff) => ff.id === dragState.id)
       const moved = f ? f.rotation !== dragState.currentRotation : false
       if (f && moved) {
-        useHistoryStore.getState().pushSnapshot(project)
-        useProjectStore.getState().updateFurniture(f.id, { rotation: dragState.currentRotation })
+        commit((s) => s.updateFurniture(f.id, { rotation: dragState.currentRotation }))
       }
       setDragState(null)
       setInteractionMode('idle')
