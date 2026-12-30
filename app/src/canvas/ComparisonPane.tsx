@@ -7,7 +7,6 @@ import { ReferenceImageLayer } from './layers/ReferenceImageLayer'
 import { RoomLayer } from './layers/RoomLayer'
 import { InteriorWallLayer } from './layers/InteriorWallLayer'
 import { FurnitureLayer } from './layers/FurnitureLayer'
-import { AnnotationLayer } from './layers/AnnotationLayer'
 import { pixelsPerUnitFor } from '../utils/scale'
 import styles from './ComparisonPane.module.css'
 
@@ -82,7 +81,6 @@ export function ComparisonPane({ layoutId }: Props) {
         <RoomLayer pixelsPerUnit={pixelsPerUnit} />
         <InteriorWallLayer pixelsPerUnit={pixelsPerUnit} units={settings.units} />
         <FurnitureLayer pixelsPerUnit={pixelsPerUnit} layoutId={layoutId} />
-        <AnnotationLayer />
       </Stage>
     </div>
   )

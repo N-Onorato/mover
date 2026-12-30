@@ -13,7 +13,6 @@ import { RoomLayer } from './layers/RoomLayer'
 import { InteriorWallLayer } from './layers/InteriorWallLayer'
 import { HighlightLayer } from './layers/HighlightLayer'
 import { FurnitureLayer } from './layers/FurnitureLayer'
-import { AnnotationLayer } from './layers/AnnotationLayer'
 import { SelectionLayer } from './layers/SelectionLayer'
 import { Rulers } from './Rulers'
 import { DrawingControls } from './DrawingControls'
@@ -251,7 +250,6 @@ export function LayoutCanvas() {
         <InteriorWallLayer pixelsPerUnit={pixelsPerUnit} units={settings.units} />
         <FurnitureLayer pixelsPerUnit={pixelsPerUnit} />
         <HighlightLayer pixelsPerUnit={pixelsPerUnit} />
-        <AnnotationLayer />
         <SelectionLayer pixelsPerUnit={pixelsPerUnit} units={settings.units} />
       </Stage>
       <Rulers

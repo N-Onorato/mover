@@ -4,7 +4,6 @@ import { SelectTool } from './SelectTool'
 import { RoomTool } from './RoomTool'
 import { InteriorWallTool } from './InteriorWallTool'
 import { ImageTool } from './ImageTool'
-import { AnnotationTool } from './AnnotationTool'
 
 /** Active-tool dispatch table, keyed by uiStore's Tool id. Lives here (not in
  * LayoutCanvas) so non-canvas UI like DrawingControls can reach the same tool
@@ -14,5 +13,4 @@ export const TOOLS: Record<Tool, ToolHandlers> = {
   room: RoomTool,
   interiorWall: InteriorWallTool,
   image: ImageTool,
-  annotation: AnnotationTool,
 }

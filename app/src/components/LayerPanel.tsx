@@ -1,10 +1,9 @@
 import { useUIStore } from '../store/uiStore'
 import styles from './LayerPanel.module.css'
 
-type LayerKey = 'referenceImages' | 'rooms' | 'furniture' | 'annotations'
+type LayerKey = 'referenceImages' | 'rooms' | 'furniture'
 
 const LAYERS: { id: LayerKey; label: string }[] = [
-  { id: 'annotations', label: 'Annotations' },
   { id: 'furniture', label: 'Furniture' },
   { id: 'rooms', label: 'Rooms' },
   { id: 'referenceImages', label: 'Reference Images' },

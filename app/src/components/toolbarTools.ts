@@ -9,7 +9,6 @@ export const TOOLBAR_TOOLS: { id: Tool; label: string; shortcutId: ShortcutId }[
   { id: 'room', label: 'Room', shortcutId: 'tool.room' },
   { id: 'interiorWall', label: 'Interior Wall', shortcutId: 'tool.interiorWall' },
   { id: 'image', label: 'Image', shortcutId: 'tool.image' },
-  { id: 'annotation', label: 'Annotate', shortcutId: 'tool.annotation' },
 ]
 
 export function selectTool(id: Tool) {

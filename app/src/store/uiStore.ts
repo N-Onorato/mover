@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { Point } from '../types/project'
 import { clampScale } from '../utils/scale'
 
-export type Tool = 'select' | 'room' | 'interiorWall' | 'image' | 'annotation'
+export type Tool = 'select' | 'room' | 'interiorWall' | 'image'
 
 export interface ViewState {
   x: number
@@ -223,13 +223,11 @@ interface UIStore {
     referenceImages: boolean
     rooms: boolean
     furniture: boolean
-    annotations: boolean
   }
   lockedLayers: {
     referenceImages: boolean
     rooms: boolean
     furniture: boolean
-    annotations: boolean
   }
   view: ViewState
 
@@ -265,7 +263,6 @@ export const TOOL_LABELS: Record<Tool, string> = {
   room: 'Room',
   interiorWall: 'Interior Wall',
   image: 'Image',
-  annotation: 'Annotation',
 }
 
 /**
@@ -381,8 +378,6 @@ export function getToolHint(
       return 'Interior Wall: click a point inside a room to start'
     case 'image':
       return 'Image: import a photo, then calibrate its scale'
-    case 'annotation':
-      return 'Annotation: click to place label'
     default:
       return TOOL_LABELS[activeTool] ?? ''
   }
@@ -407,13 +402,11 @@ export const useUIStore = create<UIStore>((set) => ({
     referenceImages: true,
     rooms: true,
     furniture: true,
-    annotations: true,
   },
   lockedLayers: {
     referenceImages: true,
     rooms: false,
     furniture: false,
-    annotations: false,
   },
   view: DEFAULT_VIEW,
 

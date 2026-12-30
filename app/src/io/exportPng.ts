@@ -1,4 +1,4 @@
-import type { Annotation, Point, Project } from '../types/project'
+import type { Point, Project } from '../types/project'
 import type { UnitSystem } from '../utils/units'
 import { rotatePoint } from '../utils/geometry'
 import { layoutFurniture } from '../project/layouts'
@@ -31,7 +31,6 @@ export interface ContentInclude {
   rooms: boolean
   furniture: boolean
   referenceImages: boolean
-  annotations: boolean
 }
 
 export const EXPORT_SCALES = [1, 2, 4] as const
@@ -104,21 +103,9 @@ export function rotatedRectBounds(
   return pointsBounds(corners)
 }
 
-/** Rough extent of an annotation. AnnotationLayer is still a stub that draws
- * nothing, so there is no rendered geometry to measure; this keeps the bounds
- * honest for when it does (a text label is estimated from its font size). */
-function annotationBounds(a: Annotation): WorldRect {
-  if (a.type === 'text') {
-    const width = Math.max(1, a.text.length) * a.fontSize * 0.6
-    const height = a.fontSize * 1.2
-    return rotatedRectBounds(a.x, a.y, width, height, a.rotation)
-  }
-  return pointsBounds([a.p1, a.p2], Math.abs(a.offset))
-}
-
 /** The bounding box of everything that would be drawn: rooms (stroke
  * included, so thick walls are not clipped), interior walls, the chosen
- * layout's furniture, reference images and annotations. Entities flagged
+ * layout's furniture and reference images. Entities flagged
  * `visible: false` are skipped, matching the layers. `onlyIds` restricts the
  * result to those entities (the "selection" area). Null when nothing is left.
  *
@@ -154,12 +141,6 @@ export function contentBounds(
     for (const img of project.referenceImages) {
       if (!img.visible || !wanted(img.id)) continue
       rects.push(rotatedRectBounds(img.x, img.y, img.width, img.height, img.rotation))
-    }
-  }
-  if (include.annotations) {
-    for (const a of project.annotations) {
-      if (!wanted(a.id)) continue
-      rects.push(annotationBounds(a))
     }
   }
   return unionRects(rects)

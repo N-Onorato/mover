@@ -97,12 +97,6 @@ export const SHORTCUTS = {
     scope: 'global',
     combos: [{ key: '4' }],
   },
-  'tool.annotation': {
-    category: 'Tools',
-    label: 'Annotation tool',
-    scope: 'global',
-    combos: [{ key: '5' }],
-  },
 
   zoomIn: {
     category: 'View',
