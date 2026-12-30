@@ -17,7 +17,8 @@ import { isCoarsePointer } from '../../utils/pointer'
 import { wallThresholdWorld } from '../../utils/wallThreshold'
 import { MIN_FURNITURE_SIZE } from '../../furniture/catalog'
 import type { PointerModifiers, ToolHandlers } from './types'
-import { activeFurnitureInstances } from '../../project/layouts'
+import { activeFurnitureInstances, activeFurnitureLayout } from '../../project/layouts'
+import { clickTarget, drillTarget, widenToGroups } from '../../project/groups'
 import {
   pointInRect,
   rectCenter,
@@ -53,6 +54,8 @@ export function furnitureRotateHandle(f: FurnitureInstance, ppu: number): Point 
 // edge inserts a vertex instead of starting another wall drag.
 let lastClickMs = 0
 let lastClickEdge: { roomId: string; edgeIndex: number } | null = null
+/** Last furniture press, for double-click into a group. */
+let lastFurnitureClick = { id: '', at: 0 }
 
 /** What a move or rotate of the selection touches: every live selected
  * entity, plus interior walls anchored to a selected room. */
@@ -150,6 +153,26 @@ export const SelectTool: ToolHandlers = {
       setMarquee,
     } = useUIStore.getState()
 
+    // Double-clicking a grouped piece selects one level deeper in its group.
+    const layout = activeFurnitureLayout(project)
+    const hit = lockedLayers.furniture
+      ? undefined
+      : furnitureInstances.findLast(
+          (f) =>
+            f.visible &&
+            !f.locked &&
+            pointInRotatedRect(rawWorldPt, { x: f.x, y: f.y, width: f.width, height: f.depth }, f.rotation),
+        )
+    const now = Date.now()
+    const isDouble = !!hit && hit.id === lastFurnitureClick.id && isDoubleClick(lastFurnitureClick.at, now)
+    lastFurnitureClick = { id: hit?.id ?? '', at: now }
+    if (hit?.groupId && isDouble && layout) {
+      const ids = drillTarget(layout, hit.id, selectedIds)
+      setSelection(ids)
+      startMultiDrag(ids, worldPt)
+      return
+    }
+
     // 0. O7 (#47): multi-selection bounding box. Only exists for 2+ selected
     // selectable entities, so it never overlaps the single-furniture handles
     // below. Its rotate handle is tested first for the same reason those are:
@@ -237,9 +260,11 @@ export const SelectTool: ToolHandlers = {
         const f = furnitureInstances[fi]
         if (!f.visible || f.locked) continue
         if (pointInRotatedRect(rawWorldPt, { x: f.x, y: f.y, width: f.width, height: f.depth }, f.rotation)) {
-          const isMultiSelected = selectedIds.length > 1 && selectedIds.includes(f.id)
-          if (!isMultiSelected) setSelection([f.id])
-          startMultiDrag(isMultiSelected ? selectedIds : [f.id], worldPt)
+          // A click picks the piece's group (project/groups.ts); a selected piece drags the selection.
+          const isSelected = selectedIds.includes(f.id)
+          const ids = isSelected ? selectedIds : layout ? clickTarget(layout, f.id, selectedIds) : [f.id]
+          if (!isSelected) setSelection(ids)
+          startMultiDrag(ids, worldPt)
           return
         }
       }
@@ -574,13 +599,15 @@ export const SelectTool: ToolHandlers = {
       } else {
         const { lockedLayers } = useUIStore.getState()
 
-        const hitIds = ENTITY_KINDS.filter((kind) => !lockedLayers[kindDef(kind).layer]).flatMap((kind) => {
+        const hits = ENTITY_KINDS.filter((kind) => !lockedLayers[kindDef(kind).layer]).flatMap((kind) => {
           const def = kindDef(kind)
           return def
             .list(project)
             .filter((e) => def.live(e, project) && def.outline(e).every(inBox))
             .map((e) => e.id)
         })
+        const layout = activeFurnitureLayout(project)
+        const hitIds = layout ? widenToGroups(layout, hits) : hits
 
         if (marquee.additive) {
           const merged = Array.from(new Set([...selectedIds, ...hitIds]))

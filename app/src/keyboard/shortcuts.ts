@@ -80,6 +80,8 @@ export const SHORTCUTS = {
   cut: { category: 'Edit', label: 'Cut', scope: 'global', combos: [{ key: 'x', mod: true }] },
   paste: { category: 'Edit', label: 'Paste', scope: 'global', combos: [{ key: 'v', mod: true }] },
   duplicate: { category: 'Edit', label: 'Duplicate', scope: 'global', combos: [{ key: 'd', mod: true }] },
+  group: { category: 'Edit', label: 'Group', scope: 'global', combos: [{ key: 'g', mod: true, shift: false }] },
+  ungroup: { category: 'Edit', label: 'Ungroup', scope: 'global', combos: [{ key: 'g', mod: true, shift: true }] },
   selectAll: {
     category: 'Edit',
     label: 'Select all',

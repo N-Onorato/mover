@@ -9,7 +9,8 @@ import type {
   ReferenceImage,
 } from '../types/project'
 import { PROJECT_VERSION } from '../types/project'
-import { moveNextTo } from '../utils/reorder'
+import { moveBlock } from '../utils/reorder'
+import { pruneGroups } from '../project/groups'
 import { useHistoryStore } from './historyStore'
 import { DEFAULT_SQUARE_CORNERS_TOLERANCE_DEG, squareRoom } from '../utils/squareCorners'
 import {
@@ -74,7 +75,7 @@ export interface SquareRoomsOutcome {
   skippedWalls: number
 }
 
-interface ProjectStore {
+export interface ProjectStore {
   project: Project
   isDirty: boolean
 
@@ -87,7 +88,10 @@ interface ProjectStore {
   updateSettings: (patch: Partial<ProjectSettings>) => void
   removeEntities: (ids: string[]) => void
   /** Paint order: later is on top. Furniture reorders within the active layout. */
-  reorderEntity: (kind: 'room' | 'furniture' | 'referenceImage', id: string, targetId: string, after: boolean) => void
+  /** Moves the `ids` block next to the `targetIds` block in paint order. */
+  reorderEntities: (kind: 'room' | 'furniture' | 'referenceImage', ids: string[], targetIds: string[], after: boolean) => void
+  /** Replaces the active layout, e.g. with a regrouped copy. */
+  updateActiveLayout: (update: (layout: FurnitureLayout) => FurnitureLayout) => void
 
   addRoom: (room: Room) => void
   updateRoom: (id: string, patch: Partial<Room>) => void
@@ -166,10 +170,19 @@ export const useProjectStore = create<ProjectStore>((set) => ({
       },
       isDirty: true,
     })),
-  reorderEntity: (kind, id, targetId, after) =>
+  updateActiveLayout: (update) =>
+    set((s) => {
+      const active = activeFurnitureLayout(s.project)
+      if (!active) return s
+      return {
+        project: { ...s.project, furnitureLayouts: s.project.furnitureLayouts.map((l) => (l === active ? update(l) : l)) },
+        isDirty: true,
+      }
+    }),
+  reorderEntities: (kind, ids, targetIds, after) =>
     set((s) => {
       const p = s.project
-      const move = <T extends { id: string }>(list: T[]) => moveNextTo(list, id, targetId, after)
+      const move = <T extends { id: string }>(list: T[]) => moveBlock(list, ids, targetIds, after)
       const project =
         kind === 'room'
           ? { ...p, rooms: move(p.rooms) }
@@ -200,7 +213,7 @@ export const useProjectStore = create<ProjectStore>((set) => ({
             const kept = l.furnitureInstances.filter((f) => !idSet.has(f.id))
             return kept.length === l.furnitureInstances.length
               ? l
-              : { ...l, furnitureInstances: kept }
+              : pruneGroups({ ...l, furnitureInstances: kept })
           }),
           referenceImages: s.project.referenceImages.filter((img) => !idSet.has(img.id)),
         },
@@ -297,8 +310,10 @@ export const useProjectStore = create<ProjectStore>((set) => ({
     set((s) => ({
       project: {
         ...s.project,
-        furnitureLayouts: mapActiveLayoutFurniture(s.project, (fs) =>
-          fs.filter((f) => f.id !== id),
+        furnitureLayouts: s.project.furnitureLayouts.map((l) =>
+          l === activeFurnitureLayout(s.project)
+            ? pruneGroups({ ...l, furnitureInstances: l.furnitureInstances.filter((f) => f.id !== id) })
+            : l,
         ),
       },
       isDirty: true,

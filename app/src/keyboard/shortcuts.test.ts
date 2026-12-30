@@ -129,6 +129,8 @@ describe('nothing in the registry is left unbound', () => {
     units: 'imperial',
     rulerMode: 'feet-inches',
     hasSelection: true,
+    canGroup: true,
+    canUngroup: true,
     canUndo: true,
     canRedo: true,
     onOpenSettings: () => {},
@@ -154,6 +156,8 @@ describe('nothing in the registry is left unbound', () => {
       units: 'imperial',
       rulerMode: 'feet-inches',
       hasSelection: false,
+      canGroup: false,
+      canUngroup: false,
       canUndo: false,
       canRedo: false,
     })

@@ -5,6 +5,7 @@ import { useHistoryStore } from '../store/historyStore'
 import { formatShortcut, matchesShortcut } from '../keyboard/shortcuts'
 import { useKeyHandler } from '../keyboard/dispatcher'
 import { buildMenus } from './menus'
+import { canGroup } from '../project/editActions'
 import styles from './MenuBar.module.css'
 
 interface MenuBarProps {
@@ -17,7 +18,11 @@ export function MenuBar({ onOpenSettings, onOpenShortcuts }: MenuBarProps = {}) 
   const rootRef = useRef<HTMLDivElement>(null)
 
   const showGrid = useUIStore((s) => s.showGrid)
-  const hasSelection = useUIStore((s) => s.selectedIds.length > 0)
+  const selectedIds = useUIStore((s) => s.selectedIds)
+  const hasSelection = selectedIds.length > 0
+  const project = useProjectStore((s) => s.project)
+  const canGroupSel = useMemo(() => canGroup(project, selectedIds), [project, selectedIds])
+  const canUngroupSel = useMemo(() => canGroup(project, selectedIds, true), [project, selectedIds])
   const snapToGrid = useProjectStore((s) => s.project.settings.snapToGrid)
   const units = useProjectStore((s) => s.project.settings.units)
   const rulerMode = useProjectStore((s) => s.project.settings.rulerMode)
@@ -32,6 +37,8 @@ export function MenuBar({ onOpenSettings, onOpenShortcuts }: MenuBarProps = {}) 
         units,
         rulerMode,
         hasSelection,
+        canGroup: canGroupSel,
+        canUngroup: canUngroupSel,
         canUndo,
         canRedo,
         onOpenSettings,
@@ -43,6 +50,8 @@ export function MenuBar({ onOpenSettings, onOpenShortcuts }: MenuBarProps = {}) 
       units,
       rulerMode,
       hasSelection,
+      canGroupSel,
+      canUngroupSel,
       canUndo,
       canRedo,
       onOpenSettings,

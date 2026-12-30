@@ -6,8 +6,8 @@ import { commit } from '../store/commit'
 import { useSnapshotOnce } from '../hooks/useSnapshotOnce'
 import { findDefinition } from '../furniture/catalog'
 import { findPiece } from '../furniture/resolve'
-import { objectGroups, patchObject, type ObjectRow } from './objectList'
-import { kindDef } from '../entities/kinds'
+import { objectGroups, patchRow, type ObjectRow, type ReorderKind } from './objectList'
+import { findEntity, kindDef } from '../entities/kinds'
 import { viewCentering } from '../utils/scale'
 import styles from './LayerPanel.module.css'
 
@@ -58,17 +58,17 @@ export function LayerPanel() {
             </div>
             {!collapsed.has(g.layer) &&
               g.rows
-                .filter((row) => row.item.kind !== 'interiorWall' || !collapsed.has(row.item.entity.roomId))
+                .filter((row) => !row.parents.some((k) => collapsed.has(k)))
                 .map((row) => (
                 <ItemRow
-                  key={row.item.entity.id}
+                  key={row.key}
                   row={row}
                   dimmed={!showLayers[g.layer]}
                   reorder={reorder}
                   setReorder={setReorder}
                   chevron={
-                    row.item.kind === 'room' && g.rows.some((r) => r.item.kind === 'interiorWall' && r.item.entity.roomId === row.item.entity.id)
-                      ? { open: !collapsed.has(row.item.entity.id), toggle: () => toggle(row.item.entity.id) }
+                    g.rows.some((r) => r.parents.at(-1) === row.key)
+                      ? { open: !collapsed.has(row.key), toggle: () => toggle(row.key) }
                       : undefined
                   }
                 />
@@ -80,11 +80,10 @@ export function LayerPanel() {
   )
 }
 
-type ReorderKind = 'room' | 'furniture' | 'referenceImage'
 /** The row being dragged, and where it would land: above the target row
  * (in front of it) or below (behind it). */
 interface Reorder {
-  drag: { id: string; kind: ReorderKind } | null
+  drag: { key: string; ids: string[]; kind: ReorderKind; scope: string } | null
   drop: { id: string; above: boolean } | null
 }
 
@@ -101,50 +100,55 @@ function ItemRow({
   reorder: Reorder
   setReorder: (r: Reorder) => void
 }) {
-  const selected = useUIStore((s) => s.selectedIds.includes(row.item.entity.id))
+  const selected = useUIStore((s) => row.ids.every((id) => s.selectedIds.includes(id)))
   const [editing, setEditing] = useState(false)
-  const { entity } = row.item
 
   const select = (e: React.MouseEvent) => {
     const { selectedIds, setSelection } = useUIStore.getState()
     if (e.shiftKey || e.ctrlKey || e.metaKey) {
-      setSelection(selected ? selectedIds.filter((id) => id !== entity.id) : [...selectedIds, entity.id])
-    } else setSelection([entity.id])
+      const rest = selectedIds.filter((id) => !row.ids.includes(id))
+      setSelection(selected ? rest : [...rest, ...row.ids])
+    } else setSelection(row.ids)
   }
-  const patch = (p: Parameters<typeof patchObject>[2]) => commit((s) => patchObject(s, row.item, p))
+  const patch = (p: Parameters<typeof patchRow>[2]) => commit((s) => patchRow(s, row, p))
   const centerView = () => {
     const ui = useUIStore.getState()
-    const { width, height } = ui.canvasSize
-    ui.setView(viewCentering(kindDef(row.item.kind).outline(entity as never), ui.view, width, height))
+    const { project } = useProjectStore.getState()
+    const points = row.ids.flatMap((id) => {
+      const it = findEntity(project, id)
+      return it ? kindDef(it.kind).outline(it.entity as never) : []
+    })
+    if (points.length) ui.setView(viewCentering(points, ui.view, ui.canvasSize.width, ui.canvasSize.height))
   }
   // A colour drag fires many changes; snapshot once per picker session.
   const colorSnapshot = useSnapshotOnce()
 
-  const { kind } = row.item
-  const reorderable = kind !== 'interiorWall' && !editing
+  const { key } = row
+  const order = editing ? undefined : row.reorder
   const { drag, drop } = reorder
-  const isTarget = reorderable && drag?.kind === kind && drag.id !== entity.id
-  const dropEdge = drop?.id === entity.id ? (drop.above ? styles.dropAbove : styles.dropBelow) : ''
-  const dnd = reorderable
+  const isTarget = !!order && drag?.kind === order.kind && drag.scope === order.scope && drag.key !== key
+  const dropEdge = drop?.id === key ? (drop.above ? styles.dropAbove : styles.dropBelow) : ''
+  const dnd = order
     ? {
         draggable: true,
         onDragStart: (e: React.DragEvent) => {
-          e.dataTransfer.setData('application/mover-layer-row', entity.id)
+          e.stopPropagation()
+          e.dataTransfer.setData('application/mover-layer-row', key)
           e.dataTransfer.effectAllowed = 'move'
-          setReorder({ drag: { id: entity.id, kind }, drop: null })
+          setReorder({ drag: { key, ids: row.ids, ...order }, drop: null })
         },
         onDragOver: (e: React.DragEvent) => {
           if (!isTarget) return
           e.preventDefault()
           const r = e.currentTarget.getBoundingClientRect()
           const above = e.clientY < r.top + r.height / 2
-          if (drop?.id !== entity.id || drop.above !== above) setReorder({ drag, drop: { id: entity.id, above } })
+          if (drop?.id !== key || drop.above !== above) setReorder({ drag, drop: { id: key, above } })
         },
         onDrop: (e: React.DragEvent) => {
           e.preventDefault()
-          if (drag && drop?.id === entity.id) {
+          if (drag && drop?.id === key) {
             // The list shows top of paint order first, so "above" means later in the array.
-            commit((s) => s.reorderEntity(drag.kind, drag.id, entity.id, drop.above))
+            commit((s) => s.reorderEntities(drag.kind, drag.ids, row.ids, drop.above))
           }
           setReorder({ drag: null, drop: null })
         },
@@ -154,7 +158,7 @@ function ItemRow({
 
   return (
     <div
-      className={`${styles.row} ${styles.itemRow} ${selected ? styles.selected : ''} ${dimmed || !entity.visible ? styles.dim : ''} ${dropEdge} ${drag?.id === entity.id ? styles.dragging : ''}`}
+      className={`${styles.row} ${styles.itemRow} ${selected ? styles.selected : ''} ${dimmed || !row.visible ? styles.dim : ''} ${dropEdge} ${drag?.key === key ? styles.dragging : ''}`}
       style={{ paddingLeft: 12 + row.depth * 20 }}
       onClick={select}
       onDoubleClick={centerView}
@@ -168,7 +172,7 @@ function ItemRow({
             chevron.toggle()
           }}
           onDoubleClick={(e) => e.stopPropagation()}
-          title={chevron.open ? 'Hide walls' : 'Show walls'}
+          title={chevron.open ? 'Collapse' : 'Expand'}
         >
           <Chevron open={chevron.open} />
         </button>
@@ -177,21 +181,23 @@ function ItemRow({
       )}
       {row.editable ? (
         <ToggleButtons
-          visible={entity.visible}
-          locked={entity.locked}
-          onVisible={() => patch({ visible: !entity.visible })}
-          onLock={() => patch({ locked: !entity.locked })}
-          what="item"
+          visible={row.visible}
+          locked={row.locked}
+          onVisible={() => patch({ visible: !row.visible })}
+          onLock={() => patch({ locked: !row.locked })}
+          what={row.group ? 'group' : 'item'}
         />
       ) : (
         <span className={styles.togglePad} />
       )}
       <span
-        className={styles.swatch}
+        className={`${styles.swatch} ${'group' in row.swatch ? styles.groupSwatch : ''}`}
         style={
           'src' in row.swatch
             ? { backgroundImage: `url("${row.swatch.src}")` }
-            : { background: row.swatch.fill, borderColor: row.swatch.stroke }
+            : 'fill' in row.swatch
+              ? { background: row.swatch.fill, borderColor: row.swatch.stroke }
+              : undefined
         }
       >
         {row.editable && 'fill' in row.swatch && (
@@ -203,7 +209,7 @@ function ItemRow({
             onClick={(e) => e.stopPropagation()}
             onDoubleClick={(e) => e.stopPropagation()}
             onPointerDown={colorSnapshot.take}
-            onChange={(e) => patchObject(useProjectStore.getState(), row.item, { fillColor: e.target.value })}
+            onChange={(e) => patchRow(useProjectStore.getState(), row, { fillColor: e.target.value })}
             onBlur={colorSnapshot.release}
           />
         )}
@@ -249,7 +255,7 @@ function ToggleButtons(props: {
   locked: boolean
   onVisible: () => void
   onLock: () => void
-  what: 'layer' | 'item'
+  what: 'layer' | 'group' | 'item'
 }) {
   const stop = (fn: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation()

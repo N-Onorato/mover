@@ -1,17 +1,21 @@
-import type { Project } from '../types/project'
+import type { FurnitureGroup, Project } from '../types/project'
 import { allEntities, kindDef, transformEntities, type AnyEntity } from '../entities/kinds'
 import { commit } from '../store/commit'
 import { useHistoryStore } from '../store/historyStore'
 import { useProjectStore } from '../store/projectStore'
 import { useUIStore } from '../store/uiStore'
+import { activeFurnitureLayout } from './layouts'
+import { cloneGroups, groupSelection, groupsCoveredBy, layoutGroups, ungroupSelection } from './groups'
 
 // In-app clipboard for canvas entities. A copied room brings its interior
-// walls; each paste lands one grid step further from the original.
+// walls and whole furniture groups; each paste lands one grid step further
+// from the original.
 
 interface Clip {
   items: AnyEntity[]
   /** Ids that were selected (walls riding along with a room aren't). */
   selected: Set<string>
+  groups: FurnitureGroup[]
   pastes: number
 }
 
@@ -25,9 +29,17 @@ function gather(project: Project, ids: readonly string[]): AnyEntity[] {
   )
 }
 
+/** Furniture groups the copied pieces fill completely. */
+function coveredGroups(project: Project, items: AnyEntity[]): FurnitureGroup[] {
+  const layout = activeFurnitureLayout(project)
+  return layout ? groupsCoveredBy(layout, items.filter((it) => it.kind === 'furniture').map((it) => it.entity.id)) : []
+}
+
 /** Adds offset copies with fresh ids, selects the copies of `selected`. */
-function placeCopies(items: AnyEntity[], selected: Set<string>, offset: number) {
+function placeCopies(items: AnyEntity[], selected: Set<string>, groups: FurnitureGroup[], offset: number) {
   const { project } = useProjectStore.getState()
+  const layout = activeFurnitureLayout(project)
+  const cloned = cloneGroups(groups, layout ? layoutGroups(layout) : [])
   const newIds = new Map(items.map((it) => [it.entity.id, crypto.randomUUID()]))
   const roomIds = new Set(project.rooms.map((r) => r.id))
   const copies: AnyEntity[] = []
@@ -41,10 +53,14 @@ function placeCopies(items: AnyEntity[], selected: Set<string>, offset: number) 
       // A lone wall whose room was deleted since copying has nowhere to go.
       if (!newIds.has(it.entity.roomId) && !roomIds.has(w.roomId)) continue
     }
+    if (it.kind === 'furniture') (entity as typeof it.entity).groupId = cloned.remap(it.entity.groupId)
     copies.push({ kind: it.kind, entity } as AnyEntity)
   }
   if (copies.length === 0) return
-  commit((s) => copies.forEach((c) => kindDef(c.kind).add(s, c.entity)))
+  commit((s) => {
+    copies.forEach((c) => kindDef(c.kind).add(s, c.entity))
+    if (cloned.groups.length) s.updateActiveLayout((l) => ({ ...l, groups: [...layoutGroups(l), ...cloned.groups] }))
+  })
   useUIStore
     .getState()
     .setSelection(items.filter((it) => selected.has(it.entity.id)).map((it) => newIds.get(it.entity.id)!))
@@ -55,8 +71,9 @@ const gridStep = () => useProjectStore.getState().project.settings.gridSize
 export function copySelection() {
   const { selectedIds } = useUIStore.getState()
   if (selectedIds.length === 0) return
-  const items = gather(useProjectStore.getState().project, selectedIds)
-  clip = { items: structuredClone(items), selected: new Set(selectedIds), pastes: 0 }
+  const { project } = useProjectStore.getState()
+  const items = gather(project, selectedIds)
+  clip = { items: structuredClone(items), selected: new Set(selectedIds), groups: coveredGroups(project, items), pastes: 0 }
 }
 
 export function cutSelection() {
@@ -72,14 +89,16 @@ export function cutSelection() {
 export function pasteClipboard() {
   if (!clip) return
   clip.pastes++
-  placeCopies(clip.items, clip.selected, clip.pastes * gridStep())
+  placeCopies(clip.items, clip.selected, clip.groups, clip.pastes * gridStep())
 }
 
 /** Copies the selection one grid step over without touching the clipboard. */
 export function duplicateSelection() {
   const { selectedIds } = useUIStore.getState()
   if (selectedIds.length === 0) return
-  placeCopies(gather(useProjectStore.getState().project, selectedIds), new Set(selectedIds), gridStep())
+  const { project } = useProjectStore.getState()
+  const items = gather(project, selectedIds)
+  placeCopies(items, new Set(selectedIds), coveredGroups(project, items), gridStep())
 }
 
 let lastNudge: { key: string; at: number; snapshot?: Project } = { key: '', at: 0 }
@@ -102,4 +121,25 @@ export function nudgeSelection(dx: number, dy: number) {
   if (merge) move(useProjectStore.getState())
   else commit(move)
   lastNudge = { key, at: now, snapshot: top() }
+}
+
+/** Group / ungroup the selected furniture; false when there is nothing to do. */
+export function canGroup(project: Project, selectedIds: readonly string[], ungroup = false): boolean {
+  const layout = activeFurnitureLayout(project)
+  return !!layout && (ungroup ? ungroupSelection : groupSelection)(layout, selectedIds) !== null
+}
+
+export function groupSelected() {
+  regroup(groupSelection)
+}
+
+export function ungroupSelected() {
+  regroup(ungroupSelection)
+}
+
+function regroup(op: typeof ungroupSelection) {
+  const { selectedIds } = useUIStore.getState()
+  const layout = activeFurnitureLayout(useProjectStore.getState().project)
+  const next = layout && op(layout, selectedIds)
+  if (next) commit((s) => s.updateActiveLayout(() => next))
 }
