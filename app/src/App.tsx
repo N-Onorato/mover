@@ -16,7 +16,8 @@ import { useProjectStore } from './store/projectStore'
 import { useLibraryStore } from './store/libraryStore'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { isCoarsePointer } from './utils/pointer'
-import { isTypingTarget, matchesShortcut } from './keyboard/shortcuts'
+import { matchesShortcut } from './keyboard/shortcuts'
+import { useKeyHandler } from './keyboard/dispatcher'
 import { loadFromLocalStorage } from './io/load'
 import { saveToLocalStorage } from './io/save'
 import { embedLibrary } from './furniture/library'
@@ -62,16 +63,14 @@ export default function App() {
   // no physical keyboard to use shortcuts with, so they get neither the
   // binding nor the Help menu entry. Closing is the sheet's own job: while
   // it's open it captures `?`/Escape before this listener ever sees them.
-  useEffect(() => {
-    if (isCoarsePointer) return
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.repeat || isTypingTarget(e.target) || !matchesShortcut(e, 'help.shortcuts')) return
+  useKeyHandler(
+    (e) => {
+      if (e.repeat || !matchesShortcut(e, 'help.shortcuts')) return
       e.preventDefault()
       setShortcutsOpen(true)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+    },
+    { enabled: !isCoarsePointer },
+  )
 
   const workspaceLayout = useDefaultLayout({ id: 'mover-workspace-layout', storage: localStorage })
   const sidebarLayout = useDefaultLayout({ id: 'mover-right-sidebar', storage: localStorage })

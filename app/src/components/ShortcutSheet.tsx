@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { Overlay } from './Overlay'
 import { usePresence } from '../hooks/usePresence'
 import { useMediaQuery } from '../hooks/useMediaQuery'
-import { findShortcut, matchesShortcut, shortcutGroups } from '../keyboard/shortcuts'
+import { matchesShortcut, shortcutGroups } from '../keyboard/shortcuts'
+import { useKeyHandler } from '../keyboard/dispatcher'
 import styles from './ShortcutSheet.module.css'
 
 /** Matches the longest closing animation in ShortcutSheet.module.css. */
@@ -25,26 +26,15 @@ export function ShortcutSheet({ open, onClose }: Props) {
   const groups = useMemo(() => shortcutGroups(), [])
   const sheetRef = useRef<HTMLDivElement>(null)
 
-  // Modal keyboard handling. Capture phase on window runs ahead of every
-  // other keydown listener in the app (all bubble-phase), so Escape here
-  // closes the sheet without also cancelling a room being drawn underneath,
-  // and Ctrl+Z can't undo behind it.
-  useEffect(() => {
-    if (!open) return
-    function onKeyDown(e: KeyboardEvent) {
-      e.stopPropagation()
-      if (e.key === 'Escape' || matchesShortcut(e, 'help.shortcuts')) {
-        e.preventDefault()
-        onClose()
-        return
-      }
-      // Swallowed app shortcuts mustn't fall through to the browser's own
-      // binding for the same chord (Ctrl+S save-page, Ctrl+= page zoom).
-      if (findShortcut(e, 'global')) e.preventDefault()
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [open, onClose])
+  // Modal: Escape closes without reaching the canvas, and Ctrl+Z can't undo behind it.
+  useKeyHandler(
+    (e) => {
+      if (e.key !== 'Escape' && !matchesShortcut(e, 'help.shortcuts')) return
+      onClose()
+      return true
+    },
+    { modal: true, enabled: open },
+  )
 
   // Take focus while open so screen readers land in the dialog, and hand it
   // back to whatever had it (often the menu bar) on close.
