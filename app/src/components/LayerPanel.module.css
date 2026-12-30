@@ -87,3 +87,11 @@
   .itemRow .iconBtn.default { opacity: 0; }
   .itemRow:hover .iconBtn.default { opacity: 1; }
 }
+
+.itemRow { position: relative; }
+.dragging { opacity: 0.4; }
+.dropAbove::before, .dropBelow::after {
+  content: ''; position: absolute; left: 24px; right: 4px; height: 2px; background: #4af; pointer-events: none;
+}
+.dropAbove::before { top: -1px; }
+.dropBelow::after { bottom: -1px; }

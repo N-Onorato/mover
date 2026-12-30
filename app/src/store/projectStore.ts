@@ -9,6 +9,7 @@ import type {
   ReferenceImage,
 } from '../types/project'
 import { PROJECT_VERSION } from '../types/project'
+import { moveNextTo } from '../utils/reorder'
 import { useHistoryStore } from './historyStore'
 import { DEFAULT_SQUARE_CORNERS_TOLERANCE_DEG, squareRoom } from '../utils/squareCorners'
 import {
@@ -85,6 +86,8 @@ interface ProjectStore {
   toggleRulerMode: () => void
   updateSettings: (patch: Partial<ProjectSettings>) => void
   removeEntities: (ids: string[]) => void
+  /** Paint order: later is on top. Furniture reorders within the active layout. */
+  reorderEntity: (kind: 'room' | 'furniture' | 'referenceImage', id: string, targetId: string, after: boolean) => void
 
   addRoom: (room: Room) => void
   updateRoom: (id: string, patch: Partial<Room>) => void
@@ -163,6 +166,18 @@ export const useProjectStore = create<ProjectStore>((set) => ({
       },
       isDirty: true,
     })),
+  reorderEntity: (kind, id, targetId, after) =>
+    set((s) => {
+      const p = s.project
+      const move = <T extends { id: string }>(list: T[]) => moveNextTo(list, id, targetId, after)
+      const project =
+        kind === 'room'
+          ? { ...p, rooms: move(p.rooms) }
+          : kind === 'referenceImage'
+            ? { ...p, referenceImages: move(p.referenceImages) }
+            : { ...p, furnitureLayouts: mapActiveLayoutFurniture(p, move) }
+      return { project, isDirty: true }
+    }),
   removeEntities: (ids) =>
     set((s) => {
       const idSet = new Set(ids)

@@ -17,6 +17,7 @@ export function LayerPanel() {
   const toggleVisibility = useUIStore((s) => s.toggleLayerVisibility)
   const toggleLock = useUIStore((s) => s.toggleLayerLock)
   const [collapsed, setCollapsed] = useState<Partial<Record<LayerKey, boolean>>>({})
+  const [reorder, setReorder] = useState<Reorder>({ drag: null, drop: null })
 
   const groups = objectGroups(project, (id) => (findDefinition(id) ?? findPiece(pieces, id))?.name)
 
@@ -44,7 +45,15 @@ export function LayerPanel() {
               <span className={styles.label}>{g.label}</span>
               <span className={styles.count}>{g.rows.length || ''}</span>
             </div>
-            {!collapsed[g.layer] && g.rows.map((row) => <ItemRow key={row.item.entity.id} row={row} dimmed={!showLayers[g.layer]} />)}
+            {!collapsed[g.layer] && g.rows.map((row) => (
+                <ItemRow
+                  key={row.item.entity.id}
+                  row={row}
+                  dimmed={!showLayers[g.layer]}
+                  reorder={reorder}
+                  setReorder={setReorder}
+                />
+              ))}
           </div>
         ))}
       </div>
@@ -52,7 +61,25 @@ export function LayerPanel() {
   )
 }
 
-function ItemRow({ row, dimmed }: { row: ObjectRow; dimmed: boolean }) {
+type ReorderKind = 'room' | 'furniture' | 'referenceImage'
+/** The row being dragged, and where it would land: above the target row
+ * (in front of it) or below (behind it). */
+interface Reorder {
+  drag: { id: string; kind: ReorderKind } | null
+  drop: { id: string; above: boolean } | null
+}
+
+function ItemRow({
+  row,
+  dimmed,
+  reorder,
+  setReorder,
+}: {
+  row: ObjectRow
+  dimmed: boolean
+  reorder: Reorder
+  setReorder: (r: Reorder) => void
+}) {
   const selected = useUIStore((s) => s.selectedIds.includes(row.item.entity.id))
   const [editing, setEditing] = useState(false)
   const { entity } = row.item
@@ -65,12 +92,45 @@ function ItemRow({ row, dimmed }: { row: ObjectRow; dimmed: boolean }) {
   }
   const patch = (p: Parameters<typeof patchObject>[2]) => commit((s) => patchObject(s, row.item, p))
 
+  const { kind } = row.item
+  const reorderable = kind !== 'interiorWall' && !editing
+  const { drag, drop } = reorder
+  const isTarget = reorderable && drag?.kind === kind && drag.id !== entity.id
+  const dropEdge = drop?.id === entity.id ? (drop.above ? styles.dropAbove : styles.dropBelow) : ''
+  const dnd = reorderable
+    ? {
+        draggable: true,
+        onDragStart: (e: React.DragEvent) => {
+          e.dataTransfer.setData('application/mover-layer-row', entity.id)
+          e.dataTransfer.effectAllowed = 'move'
+          setReorder({ drag: { id: entity.id, kind }, drop: null })
+        },
+        onDragOver: (e: React.DragEvent) => {
+          if (!isTarget) return
+          e.preventDefault()
+          const r = e.currentTarget.getBoundingClientRect()
+          const above = e.clientY < r.top + r.height / 2
+          if (drop?.id !== entity.id || drop.above !== above) setReorder({ drag, drop: { id: entity.id, above } })
+        },
+        onDrop: (e: React.DragEvent) => {
+          e.preventDefault()
+          if (drag && drop?.id === entity.id) {
+            // The list shows top of paint order first, so "above" means later in the array.
+            commit((s) => s.reorderEntity(drag.kind, drag.id, entity.id, drop.above))
+          }
+          setReorder({ drag: null, drop: null })
+        },
+        onDragEnd: () => setReorder({ drag: null, drop: null }),
+      }
+    : {}
+
   return (
     <div
-      className={`${styles.row} ${styles.itemRow} ${selected ? styles.selected : ''} ${dimmed || !entity.visible ? styles.dim : ''}`}
+      className={`${styles.row} ${styles.itemRow} ${selected ? styles.selected : ''} ${dimmed || !entity.visible ? styles.dim : ''} ${dropEdge} ${drag?.id === entity.id ? styles.dragging : ''}`}
       style={{ paddingLeft: 30 + row.depth * 16 }}
       onClick={select}
       onDoubleClick={() => row.editable && setEditing(true)}
+      {...dnd}
     >
       {row.editable ? (
         <ToggleButtons
