@@ -85,6 +85,7 @@ export function LayoutCanvas() {
     const ro = new ResizeObserver((entries) => {
       const { width, height } = entries[0].contentRect
       setSize({ width, height })
+      useUIStore.getState().setCanvasSize({ width, height })
     })
     ro.observe(el)
     return () => ro.disconnect()

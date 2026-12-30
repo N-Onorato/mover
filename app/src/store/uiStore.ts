@@ -231,6 +231,9 @@ interface UIStore {
   toggleLayerVisibility: (layer: keyof UIStore['showLayers']) => void
   toggleLayerLock: (layer: keyof UIStore['lockedLayers']) => void
   setView: (view: ViewState) => void
+  /** Main canvas size in px, kept current by LayoutCanvas. */
+  canvasSize: { width: number; height: number }
+  setCanvasSize: (size: { width: number; height: number }) => void
   /** Zoom by `factor` about the world origin, clamped to the allowed range. */
   zoomBy: (factor: number) => void
 }
@@ -431,6 +434,8 @@ export const useUIStore = create<UIStore>((set) => ({
       lockedLayers: { ...s.lockedLayers, [layer]: !s.lockedLayers[layer] },
     })),
   setView: (view) => set({ view }),
+  canvasSize: { width: 800, height: 600 },
+  setCanvasSize: (canvasSize) => set({ canvasSize }),
   zoomBy: (factor) => set((s) => ({ view: { ...s.view, scale: clampScale(s.view.scale * factor) } })),
 }))
 

@@ -42,3 +42,15 @@ export function zoomKeepingWorldPointFixed(
     scale: newScale,
   }
 }
+
+/** View that centres `points` in a `width` x `height` viewport, zooming out
+ * (never in) when they would not fit. */
+export function viewCentering(points: Point[], view: ViewState, width: number, height: number): ViewState {
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  const minX = Math.min(...xs), maxX = Math.max(...xs)
+  const minY = Math.min(...ys), maxY = Math.max(...ys)
+  const fit = 0.8 / BASE_PIXELS_PER_UNIT
+  const scale = clampScale(Math.min(view.scale, (width * fit) / (maxX - minX || 1), (height * fit) / (maxY - minY || 1)))
+  return zoomKeepingWorldPointFixed({ x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, { x: width / 2, y: height / 2 }, scale)
+}

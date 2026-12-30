@@ -7,6 +7,8 @@ import { useSnapshotOnce } from '../hooks/useSnapshotOnce'
 import { findDefinition } from '../furniture/catalog'
 import { findPiece } from '../furniture/resolve'
 import { objectGroups, patchObject, type ObjectRow } from './objectList'
+import { kindDef } from '../entities/kinds'
+import { viewCentering } from '../utils/scale'
 import styles from './LayerPanel.module.css'
 
 export function LayerPanel() {
@@ -110,6 +112,11 @@ function ItemRow({
     } else setSelection([entity.id])
   }
   const patch = (p: Parameters<typeof patchObject>[2]) => commit((s) => patchObject(s, row.item, p))
+  const centerView = () => {
+    const ui = useUIStore.getState()
+    const { width, height } = ui.canvasSize
+    ui.setView(viewCentering(kindDef(row.item.kind).outline(entity as never), ui.view, width, height))
+  }
   // A colour drag fires many changes; snapshot once per picker session.
   const colorSnapshot = useSnapshotOnce()
 
@@ -150,7 +157,7 @@ function ItemRow({
       className={`${styles.row} ${styles.itemRow} ${selected ? styles.selected : ''} ${dimmed || !entity.visible ? styles.dim : ''} ${dropEdge} ${drag?.id === entity.id ? styles.dragging : ''}`}
       style={{ paddingLeft: 12 + row.depth * 20 }}
       onClick={select}
-      onDoubleClick={() => row.editable && setEditing(true)}
+      onDoubleClick={centerView}
       {...dnd}
     >
       {chevron ? (
@@ -222,7 +229,16 @@ function ItemRow({
           }}
         />
       ) : (
-        <span className={styles.label}>{row.name}</span>
+        <span
+          className={styles.label}
+          onDoubleClick={(e) => {
+            if (!row.editable) return
+            e.stopPropagation()
+            setEditing(true)
+          }}
+        >
+          {row.name}
+        </span>
       )}
     </div>
   )

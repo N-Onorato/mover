@@ -86,7 +86,7 @@ button.chevron:hover { background: #444; color: #eee; }
 .swatch:has(.swatchInput):hover { outline: 1px solid #aaa; outline-offset: 1px; }
 .groupLabel { cursor: pointer; }
 .itemRow { cursor: default; padding-top: 3px; padding-bottom: 3px; }
-.itemRow .label { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.itemRow .label { flex: 0 1 auto; min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .selected, .selected:hover { background: #2d5be355; }
 .dim .label { color: #777; }
 .togglePad { width: 44px; flex-shrink: 0; }
