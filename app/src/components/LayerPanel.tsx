@@ -176,6 +176,14 @@ function ItemRow({
       ) : (
         <span className={styles.togglePad} />
       )}
+      <span
+        className={styles.swatch}
+        style={
+          'src' in row.swatch
+            ? { backgroundImage: `url("${row.swatch.src}")` }
+            : { background: row.swatch.fill, borderColor: row.swatch.stroke }
+        }
+      />
       {editing ? (
         <input
           className={styles.rename}
