@@ -1,8 +1,8 @@
+import { commit } from '../store/commit'
 import { useEffect, useState } from 'react'
 import { useUIStore } from '../store/uiStore'
 import { useProjectStore } from '../store/projectStore'
 import type { SquareRoomsOutcome } from '../store/projectStore'
-import { useHistoryStore } from '../store/historyStore'
 import { distance, polygonBoundingBox } from '../utils/geometry'
 import { formatLength, parseLength } from '../utils/units'
 import {
@@ -289,8 +289,7 @@ function FurnitureProperties({ instance }: { instance: FurnitureInstance }) {
 
   function handleReset() {
     if (!definition) return
-    useHistoryStore.getState().pushSnapshot(useProjectStore.getState().project)
-    updateFurniture(instance.id, resetPatch(definition))
+    commit((s) => s.updateFurniture(instance.id, resetPatch(definition)))
   }
 
   return (

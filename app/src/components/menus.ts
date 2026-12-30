@@ -1,3 +1,4 @@
+import { commit } from '../store/commit'
 import { useProjectStore } from '../store/projectStore'
 import { useLibraryStore } from '../store/libraryStore'
 import { useUIStore, DEFAULT_VIEW } from '../store/uiStore'
@@ -86,9 +87,7 @@ function handleSelectAll() {
 function handleDeleteSelected() {
   const { selectedIds, clearSelection } = useUIStore.getState()
   if (selectedIds.length === 0) return
-  const { project, removeEntities } = useProjectStore.getState()
-  useHistoryStore.getState().pushSnapshot(project)
-  removeEntities(selectedIds)
+  commit((s) => s.removeEntities(selectedIds))
   clearSelection()
 }
 
@@ -136,10 +135,9 @@ export function buildMenus({
         'separator',
         { label: 'Save', shortcutId: 'save', onSelect: handleSave },
         'separator',
-        { label: 'Import Reference Image...', onSelect: startImageImport },
+        { label: 'Import Reference Image...', shortcutId: 'importImage', onSelect: startImageImport },
         'separator',
         { label: 'Export as PNG', onSelect: handleExportPng },
-        { label: 'Export as SVG', disabled: true },
         'separator',
         { label: 'Project Settings...', onSelect: onOpenSettings },
       ],
@@ -192,8 +190,7 @@ export function buildMenus({
           label: 'Snap to Grid',
           checked: snapToGrid,
           onSelect: () => {
-            useHistoryStore.getState().pushSnapshot(useProjectStore.getState().project)
-            useProjectStore.getState().toggleSnapToGrid()
+            commit((s) => s.toggleSnapToGrid())
           },
         },
         {

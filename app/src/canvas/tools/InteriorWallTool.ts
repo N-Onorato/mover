@@ -1,8 +1,8 @@
+import { commit } from '../../store/commit'
 import type { ToolHandlers } from './types'
 import type { Point, Room } from '../../types/project'
 import { useUIStore, cancelDrawingGesture } from '../../store/uiStore'
 import { useProjectStore } from '../../store/projectStore'
-import { useHistoryStore } from '../../store/historyStore'
 import { distance, closestPointOnSegment, pointInPolygon } from '../../utils/geometry'
 import { matchesShortcut } from '../../keyboard/shortcuts'
 
@@ -55,8 +55,7 @@ function findContainingRoom(worldPt: Point): Room | null {
 
 function commitWall(roomId: string, a: Point, b: Point) {
   const { project } = useProjectStore.getState()
-  useHistoryStore.getState().pushSnapshot(project)
-  useProjectStore.getState().addInteriorWall({
+  commit((s) => s.addInteriorWall({
     id: crypto.randomUUID(),
     roomId,
     a,
@@ -64,7 +63,7 @@ function commitWall(roomId: string, a: Point, b: Point) {
     thickness: project.settings.defaultWallThickness,
     locked: false,
     visible: true,
-  })
+  }))
   useUIStore.getState().setDrawingState(null)
 }
 

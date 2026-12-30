@@ -1,10 +1,10 @@
+import { commit } from '../store/commit'
 import { useRef, useEffect, useState, useCallback } from 'react'
 import type Konva from 'konva'
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { Stage } from 'react-konva'
 import { useProjectStore } from '../store/projectStore'
 import { useUIStore } from '../store/uiStore'
-import { useHistoryStore } from '../store/historyStore'
 import { createFurnitureInstance } from '../furniture/catalog'
 import { resolveDefinition } from '../furniture/resolve'
 import { GridLayer } from './layers/GridLayer'
@@ -58,8 +58,7 @@ function furnitureLanding(defId: string, screenPos: Point, ctrl: boolean): Furni
 function placeFurnitureAt(defId: string, screenPos: Point, ctrl: boolean) {
   const instance = furnitureLanding(defId, screenPos, ctrl)
   if (!instance) return
-  useHistoryStore.getState().pushSnapshot(useProjectStore.getState().project)
-  useProjectStore.getState().addFurniture(instance)
+  commit((s) => s.addFurniture(instance))
   useUIStore.getState().setSelection([instance.id])
 }
 

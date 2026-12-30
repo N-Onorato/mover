@@ -1,8 +1,8 @@
+import { commit } from '../../store/commit'
 import type { ToolHandlers } from './types'
 import type { Point } from '../../types/project'
 import { useUIStore, cancelDrawingGesture } from '../../store/uiStore'
 import { useProjectStore } from '../../store/projectStore'
-import { useHistoryStore } from '../../store/historyStore'
 import { distance } from '../../utils/geometry'
 import { isDoubleClick } from '../../utils/doubleClick'
 import { ROOM_CLOSE_THRESHOLD_PX } from '../../utils/pointer'
@@ -13,8 +13,7 @@ let lastClickMs = 0
 function commitRoom(points: Point[]) {
   if (points.length < 3) return
   const { project } = useProjectStore.getState()
-  useHistoryStore.getState().pushSnapshot(project)
-  useProjectStore.getState().addRoom({
+  commit((s) => s.addRoom({
     id: crypto.randomUUID(),
     name: '',
     points,
@@ -23,7 +22,7 @@ function commitRoom(points: Point[]) {
     wallColor: '#334',
     locked: false,
     visible: true,
-  })
+  }))
   useUIStore.getState().setDrawingState(null)
 }
 

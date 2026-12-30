@@ -3,7 +3,7 @@ import type Konva from 'konva'
 import type { KonvaEventObject } from 'konva/lib/Node'
 import type { Point } from '../types/project'
 import type { PointerModifiers } from './tools/types'
-import { useUIStore } from '../store/uiStore'
+import { getInteractionMode, useUIStore } from '../store/uiStore'
 import { clampScale, screenToWorld, zoomKeepingWorldPointFixed } from '../utils/scale'
 import { livePixelsPerUnit } from './pointerToWorld'
 import { TOOLS } from './tools'
@@ -39,7 +39,7 @@ export function useMouseGestures(
 
   // Whether a mouse/pen gesture (pan, drag, marquee) is currently held.
   const isGestureActive = useCallback(
-    () => isPanning.current || useUIStore.getState().interactionMode !== 'idle',
+    () => isPanning.current || getInteractionMode(useUIStore.getState()) !== 'idle',
     [],
   )
 
@@ -66,8 +66,9 @@ export function useMouseGestures(
       isPanning.current = false
       return
     }
-    const { activeTool, interactionMode } = useUIStore.getState()
-    if (!last || interactionMode === 'idle') return
+    const ui = useUIStore.getState()
+    const { activeTool } = ui
+    if (!last || getInteractionMode(ui) === 'idle') return
     TOOLS[activeTool].onPointerUp(last.pt, livePixelsPerUnit(), last.mods)
   }, [])
 

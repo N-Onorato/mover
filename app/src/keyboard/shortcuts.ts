@@ -91,8 +91,8 @@ export const SHORTCUTS = {
     scope: 'global',
     combos: [{ key: '3' }],
   },
-  'tool.image': {
-    category: 'Tools',
+  importImage: {
+    category: 'File',
     label: 'Import reference image',
     scope: 'global',
     combos: [{ key: '4' }],

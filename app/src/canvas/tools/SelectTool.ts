@@ -1,8 +1,8 @@
+import { commit } from '../../store/commit'
 import { roundLength } from '../../utils/units'
 import type { FurnitureInstance, Point, Project } from '../../types/project'
-import { useUIStore } from '../../store/uiStore'
+import { getInteractionMode, useUIStore } from '../../store/uiStore'
 import { useProjectStore } from '../../store/projectStore'
-import { useHistoryStore } from '../../store/historyStore'
 import {
   angle,
   distance,
@@ -94,9 +94,8 @@ export function computeSelectionBox(
  * room), for both single-item and multi-selected drags: snapshot the given
  * ids into a MultiDragState and enter 'multi' interaction mode. */
 function startMultiDrag(selectedIds: string[], worldPt: Point) {
-  const { setDragState, setInteractionMode, setDragAnchorWorld } = useUIStore.getState()
+  const { setDragState, setDragAnchorWorld } = useUIStore.getState()
   setDragState({ kind: 'multi', ids: dragTargets(selectedIds, useProjectStore.getState().project), dx: 0, dy: 0 })
-  setInteractionMode('multi')
   setDragAnchorWorld(worldPt)
   lastClickEdge = null
 }
@@ -128,8 +127,7 @@ export const SelectTool: ToolHandlers = {
    * (uiStore's lockedLayers.referenceImages), which is deliberate: a tracing
    * photo shouldn't be grabbable while you draw over it. */
   onPointerDown(worldPt: Point, rawWorldPt: Point, ppu: number, modifiers: PointerModifiers) {
-    const { setInteractionMode, setDragAnchorWorld } = useUIStore.getState()
-    setInteractionMode('idle')
+    const { setDragAnchorWorld } = useUIStore.getState()
     setDragAnchorWorld(null)
     // O1 (#41): a pointer-down always begins a fresh gesture. If the previous
     // one never got its pointer-up, its preview (dragState / marquee) would
@@ -165,7 +163,6 @@ export const SelectTool: ToolHandlers = {
       const handle = selectionRotateHandle(box.rect, ppu)
       if (distance(rawWorldPt, handle) <= FURNITURE_ROTATE_HANDLE_HIT_THRESHOLD_PX / ppu) {
         setDragState({ kind: 'multiRotate', ids: box.ids, pivot: rectCenter(box.rect), delta: 0 })
-        setInteractionMode('multiRotate')
         lastClickEdge = null
         return
       }
@@ -203,7 +200,6 @@ export const SelectTool: ToolHandlers = {
             originalRotation: selectedFurniture.rotation,
             currentRotation: selectedFurniture.rotation,
           })
-          setInteractionMode('furnitureRotate')
           lastClickEdge = null
           return
         }
@@ -225,7 +221,6 @@ export const SelectTool: ToolHandlers = {
               currentWidth: selectedFurniture.width,
               currentDepth: selectedFurniture.depth,
             })
-            setInteractionMode('furnitureResize')
             lastClickEdge = null
             return
           }
@@ -274,7 +269,6 @@ export const SelectTool: ToolHandlers = {
               originalPoints: pts,
               currentPoints: pts,
             })
-            setInteractionMode('vertex')
             lastClickEdge = null
             return
           }
@@ -302,14 +296,11 @@ export const SelectTool: ToolHandlers = {
             if (doubleClicked) {
               lastClickMs = 0
               lastClickEdge = null
-              const { project } = useProjectStore.getState()
-              useHistoryStore.getState().pushSnapshot(project)
               const nextPoints = pts.slice()
               nextPoints.splice(i + 1, 0, worldPt)
-              useProjectStore.getState().updateRoom(room.id, { points: nextPoints })
+              commit((s) => s.updateRoom(room.id, { points: nextPoints }))
               setSelection([room.id])
               setSelectedWall(null)
-              setInteractionMode('idle')
               return
             }
 
@@ -325,7 +316,6 @@ export const SelectTool: ToolHandlers = {
               originalPoints: pts,
               currentPoints: pts,
             })
-            setInteractionMode('wall')
             setDragAnchorWorld(worldPt)
             return
           }
@@ -357,7 +347,6 @@ export const SelectTool: ToolHandlers = {
             currentA: wall.a,
             currentB: wall.b,
           })
-          setInteractionMode('interiorWallEndpoint')
           lastClickEdge = null
           return
         }
@@ -420,14 +409,14 @@ export const SelectTool: ToolHandlers = {
     // entities the marquee can pick up on release (step 3 below), not
     // whether a marquee can be drawn at all.
     lastClickEdge = null
-    setInteractionMode('marquee')
     // Shift-drag adds to the selection - SHORTCUTS['canvas.marqueeAdd'].
     setMarquee({ start: worldPt, end: worldPt, additive: modifiers.shift })
   },
 
   onPointerMove(worldPt: Point, _ppu: number, modifiers: PointerModifiers) {
-    const { dragState, setDragState, marquee, setMarquee, interactionMode: mode, dragAnchorWorld } =
-      useUIStore.getState()
+    const ui = useUIStore.getState()
+    const { dragState, setDragState, marquee, setMarquee, dragAnchorWorld } = ui
+    const mode = getInteractionMode(ui)
 
     if (mode === 'marquee' && marquee) {
       setMarquee({ ...marquee, end: worldPt })
@@ -563,11 +552,10 @@ export const SelectTool: ToolHandlers = {
       selectedIds,
       setSelection,
       clearSelection,
-      interactionMode: mode,
-      setInteractionMode,
       setDragAnchorWorld,
     } = useUIStore.getState()
     const endPt = worldPt
+    const mode = getInteractionMode(useUIStore.getState())
 
     if (mode === 'marquee' && marquee && endPt) {
       const movedWorld = distance(marquee.start, marquee.end)
@@ -603,7 +591,6 @@ export const SelectTool: ToolHandlers = {
       }
 
       setMarquee(null)
-      setInteractionMode('idle')
       return
     }
 
@@ -612,11 +599,9 @@ export const SelectTool: ToolHandlers = {
       const room = project.rooms.find((r) => r.id === dragState.roomId)
       const moved = room ? !pointsEqual(room.points, dragState.currentPoints) : false
       if (room && moved) {
-        useHistoryStore.getState().pushSnapshot(project)
-        useProjectStore.getState().updateRoom(room.id, { points: dragState.currentPoints })
+        commit((s) => s.updateRoom(room.id, { points: dragState.currentPoints }))
       }
       setDragState(null)
-      setInteractionMode('idle')
       setDragAnchorWorld(null)
       return
     }
@@ -626,11 +611,9 @@ export const SelectTool: ToolHandlers = {
       const { dx, dy } = dragState
       if (dx !== 0 || dy !== 0) {
         const { project } = useProjectStore.getState()
-        useHistoryStore.getState().pushSnapshot(project)
-        transformEntities(project, dragState.ids, useProjectStore.getState(), (def, e) => def.translate(e, dx, dy))
+        commit((s) => transformEntities(project, dragState.ids, s, (def, e) => def.translate(e, dx, dy)))
       }
       setDragState(null)
-      setInteractionMode('idle')
       setDragAnchorWorld(null)
       return
     }
@@ -639,11 +622,9 @@ export const SelectTool: ToolHandlers = {
       const { delta, pivot } = dragState
       if (delta !== 0) {
         const { project } = useProjectStore.getState()
-        useHistoryStore.getState().pushSnapshot(project)
-        transformEntities(project, dragState.ids, useProjectStore.getState(), (def, e) => def.rotate(e, pivot, delta))
+        commit((s) => transformEntities(project, dragState.ids, s, (def, e) => def.rotate(e, pivot, delta)))
       }
       setDragState(null)
-      setInteractionMode('idle')
       setDragAnchorWorld(null)
       return
     }
@@ -655,13 +636,9 @@ export const SelectTool: ToolHandlers = {
         ? !pointsEqual([wall.a, wall.b], [dragState.currentA, dragState.currentB])
         : false
       if (wall && moved) {
-        useHistoryStore.getState().pushSnapshot(project)
-        useProjectStore
-          .getState()
-          .updateInteriorWall(wall.id, { a: dragState.currentA, b: dragState.currentB })
+        commit((s) => s.updateInteriorWall(wall.id, { a: dragState.currentA, b: dragState.currentB }))
       }
       setDragState(null)
-      setInteractionMode('idle')
       setDragAnchorWorld(null)
       return
     }
@@ -676,16 +653,16 @@ export const SelectTool: ToolHandlers = {
           f.depth !== dragState.currentDepth
         : false
       if (f && moved) {
-        useHistoryStore.getState().pushSnapshot(project)
-        useProjectStore.getState().updateFurniture(f.id, {
-          x: roundLength(dragState.currentX),
-          y: roundLength(dragState.currentY),
-          width: roundLength(dragState.currentWidth),
-          depth: roundLength(dragState.currentDepth),
-        })
+        commit((s) =>
+          s.updateFurniture(f.id, {
+            x: roundLength(dragState.currentX),
+            y: roundLength(dragState.currentY),
+            width: roundLength(dragState.currentWidth),
+            depth: roundLength(dragState.currentDepth),
+          }),
+        )
       }
       setDragState(null)
-      setInteractionMode('idle')
       setDragAnchorWorld(null)
       return
     }
@@ -695,16 +672,15 @@ export const SelectTool: ToolHandlers = {
       const f = activeFurnitureInstances(project).find((ff) => ff.id === dragState.id)
       const moved = f ? f.rotation !== dragState.currentRotation : false
       if (f && moved) {
-        useHistoryStore.getState().pushSnapshot(project)
-        useProjectStore.getState().updateFurniture(f.id, { rotation: dragState.currentRotation })
+        commit((s) => s.updateFurniture(f.id, { rotation: dragState.currentRotation }))
       }
       setDragState(null)
-      setInteractionMode('idle')
       setDragAnchorWorld(null)
       return
     }
 
-    setInteractionMode('idle')
+    setDragState(null)
+    setMarquee(null)
     setDragAnchorWorld(null)
   },
 
@@ -715,11 +691,10 @@ export const SelectTool: ToolHandlers = {
   // committing. Safe because every drag variant previews via dragState and
   // only writes to projectStore on pointer-up.
   onGestureCancel() {
-    const { setDragState, setMarquee, setInteractionMode, setDragAnchorWorld } =
+    const { setDragState, setMarquee, setDragAnchorWorld } =
       useUIStore.getState()
     setDragState(null)
     setMarquee(null)
-    setInteractionMode('idle')
     setDragAnchorWorld(null)
     lastClickEdge = null
   },
@@ -742,8 +717,8 @@ export const SelectTool: ToolHandlers = {
   // pointer would quantize that angle in a position-dependent way (even for a
   // selection with no furniture in it, e.g. two rooms).
   wantsRawPointer() {
-    const { selectedIds, interactionMode } = useUIStore.getState()
-    if (interactionMode === 'multiRotate') return true
+    const { selectedIds, dragState } = useUIStore.getState()
+    if (dragState?.kind === 'multiRotate') return true
     const furnitureInstances = activeFurnitureInstances(useProjectStore.getState().project)
     return furnitureInstances.some((f) => selectedIds.includes(f.id))
   },

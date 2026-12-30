@@ -8,7 +8,7 @@ import {
 } from './layoutActions'
 import { activeFurnitureInstances } from './layouts'
 import { useProjectStore } from '../store/projectStore'
-import { useUIStore } from '../store/uiStore'
+import { getInteractionMode, useUIStore } from '../store/uiStore'
 import { useHistoryStore } from '../store/historyStore'
 import type { FurnitureInstance } from '../types/project'
 
@@ -44,7 +44,6 @@ beforeEach(() => {
     selectedIds: [],
     dragState: null,
     marquee: null,
-    interactionMode: 'idle',
     dragAnchorWorld: null,
     compareMode: false,
     comparedLayoutIds: [],
@@ -72,13 +71,12 @@ describe('activateFurnitureLayout', () => {
     useUIStore.setState({
       selectedIds: ['furn-1'],
       dragState: { kind: 'multi', ids: ['furn-1'], dx: 5, dy: 5 },
-      interactionMode: 'multi',
     })
 
     activateFurnitureLayout('l2')
 
     expect(useUIStore.getState().dragState).toBeNull()
-    expect(useUIStore.getState().interactionMode).toBe('idle')
+    expect(getInteractionMode(useUIStore.getState())).toBe('idle')
   })
 
   // Switching tabs is navigation, not an edit: an undo step here would sit

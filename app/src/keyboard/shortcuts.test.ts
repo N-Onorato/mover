@@ -161,7 +161,8 @@ describe('nothing in the registry is left unbound', () => {
   })
 
   it('gives every tool a toolbar key from the Tools category', () => {
-    const tools = Object.keys(TOOL_LABELS) as Tool[]
+    // 'image' is the import flow, started from the Import button, not a pickable tool.
+    const tools = (Object.keys(TOOL_LABELS) as Tool[]).filter((t) => t !== 'image')
     expect(TOOLBAR_TOOLS.map((t) => t.id).sort()).toEqual([...tools].sort())
     const toolShortcutIds = ALL_IDS.filter((id) => DEFS[id].category === 'Tools').sort()
     expect(TOOLBAR_TOOLS.map((t) => t.shortcutId).sort()).toEqual(toolShortcutIds)

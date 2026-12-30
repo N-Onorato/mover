@@ -147,9 +147,6 @@ export type DragState =
   | MultiDragState
   | MultiRotateDragState
 
-/** SelectTool's interaction state machine. Lives in the store (rather than a
- * tool-module-level `let`) so it's inspectable and can't drift out of sync
- * with re-renders. */
 export type InteractionMode =
   | 'idle'
   | 'marquee'
@@ -161,6 +158,11 @@ export type InteractionMode =
   | 'multi'
   | 'multiRotate'
 
+/** SelectTool's current gesture, derived from dragState/marquee. */
+export function getInteractionMode(s: Pick<UIStore, 'dragState' | 'marquee'>): InteractionMode {
+  return s.marquee ? 'marquee' : (s.dragState?.kind ?? 'idle')
+}
+
 export type CatalogTab = 'catalog' | 'sets'
 
 interface UIStore {
@@ -171,7 +173,6 @@ interface UIStore {
   drawingState: DrawingState | null
   marquee: MarqueeState | null
   dragState: DragState | null
-  interactionMode: InteractionMode
   dragAnchorWorld: Point | null
   /** Catalog definition armed for tap-to-place: the next canvas click/tap
    * places this furniture instead of dispatching to the active tool. The
@@ -217,7 +218,6 @@ interface UIStore {
   setDrawingState: (state: DrawingState | null) => void
   setMarquee: (marquee: MarqueeState | null) => void
   setDragState: (dragState: DragState | null) => void
-  setInteractionMode: (mode: InteractionMode) => void
   setDragAnchorWorld: (pt: Point | null) => void
   setPendingPlacement: (defId: string | null) => void
   setFurnitureDrag: (drag: UIStore['furnitureDrag']) => void
@@ -369,7 +369,6 @@ export const useUIStore = create<UIStore>((set) => ({
   drawingState: null,
   marquee: null,
   dragState: null,
-  interactionMode: 'idle',
   dragAnchorWorld: null,
   pendingPlacementDefId: null,
   furnitureDrag: null,
@@ -397,7 +396,6 @@ export const useUIStore = create<UIStore>((set) => ({
       drawingState: null,
       marquee: null,
       dragState: null,
-      interactionMode: 'idle',
       dragAnchorWorld: null,
       pendingPlacementDefId: null,
     }),
@@ -409,7 +407,6 @@ export const useUIStore = create<UIStore>((set) => ({
   setDrawingState: (state) => set({ drawingState: state }),
   setMarquee: (marquee) => set({ marquee }),
   setDragState: (dragState) => set({ dragState }),
-  setInteractionMode: (mode) => set({ interactionMode: mode }),
   setDragAnchorWorld: (pt) => set({ dragAnchorWorld: pt }),
   setPendingPlacement: (defId) => set({ pendingPlacementDefId: defId }),
   setFurnitureDrag: (furnitureDrag) => set({ furnitureDrag }),

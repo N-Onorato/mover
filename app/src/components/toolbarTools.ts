@@ -1,17 +1,11 @@
-import { useUIStore, type Tool } from '../store/uiStore'
-import { startImageImport } from '../canvas/tools/ImageTool'
+import type { Tool } from '../store/uiStore'
 import type { ShortcutId } from '../keyboard/shortcuts'
 
 /** Toolbar order; each tool's number key (#24) comes from the shortcut
- * registry, and the button and the key share selectTool below. */
-export const TOOLBAR_TOOLS: { id: Tool; label: string; shortcutId: ShortcutId }[] = [
+ * registry. The 'image' tool isn't listed: it's the import flow, started by
+ * the toolbar's Import button (and File menu), not picked directly. */
+export const TOOLBAR_TOOLS: { id: Exclude<Tool, 'image'>; label: string; shortcutId: ShortcutId }[] = [
   { id: 'select', label: 'Select', shortcutId: 'tool.select' },
   { id: 'room', label: 'Room', shortcutId: 'tool.room' },
   { id: 'interiorWall', label: 'Interior Wall', shortcutId: 'tool.interiorWall' },
-  { id: 'image', label: 'Image', shortcutId: 'tool.image' },
 ]
-
-export function selectTool(id: Tool) {
-  if (id === 'image') startImageImport()
-  else useUIStore.getState().setActiveTool(id)
-}
