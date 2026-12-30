@@ -1,3 +1,4 @@
+import { roundLength } from '../utils/units'
 import type {
   FurnitureDefinition,
   FurnitureInstance,
@@ -103,8 +104,8 @@ export function pieceFromInstance(
     // User pieces aren't filed under a built-in category; their color is
     // saved explicitly, which is all `category` drove for an instance.
     category: 'other',
-    width: instance.width,
-    depth: instance.depth,
+    width: roundLength(instance.width),
+    depth: roundLength(instance.depth),
     shape: { type: 'rect' },
     tags: [],
     builtIn: false,

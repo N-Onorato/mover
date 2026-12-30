@@ -198,7 +198,7 @@ describe('SelectTool marquee selection', () => {
 
     dragMarquee({ x: -10, y: -10 }, { x: 60, y: 60 })
 
-    expect(useUIStore.getState().selectedIds).toEqual(['room-1', 'furn-1', 'wall-1'])
+    expect(useUIStore.getState().selectedIds).toEqual(['room-1', 'wall-1', 'furn-1'])
     expect(useUIStore.getState().interactionMode).toBe('idle')
     expect(useUIStore.getState().marquee).toBeNull()
   })
@@ -536,7 +536,7 @@ describe('SelectTool reference-image drag (#30)', () => {
     expect(selectedIds).toEqual(['img-1'])
     expect(interactionMode).toBe('multi')
     expect(dragState?.kind).toBe('multi')
-    expect(dragState?.kind === 'multi' && dragState.imageIds).toEqual(['img-1'])
+    expect(dragState?.kind === 'multi' && dragState.ids).toEqual(['img-1'])
   })
 
   it('translates the image by the drag delta on pointer-up', () => {
@@ -606,7 +606,7 @@ describe('SelectTool reference-image drag (#30)', () => {
     SelectTool.onPointerDown(pt, pt, 10, { shift: false, ctrl: false })
 
     const { dragState } = useUIStore.getState()
-    expect(dragState?.kind === 'multi' && dragState.imageIds).toEqual([])
+    expect(dragState?.kind === 'multi' && dragState.ids).not.toContain('img-locked')
   })
 
   it('drags a selected image and room together, preserving relative positions', () => {
@@ -828,7 +828,7 @@ describe('SelectTool multi-selection box (#47)', () => {
     SelectTool.onPointerDown(gap, gap, PPU, NO_MODS)
 
     expect(useUIStore.getState().interactionMode).toBe('multi')
-    expect(useUIStore.getState().dragState).toMatchObject({ kind: 'multi', furnitureIds: ['a', 'b'] })
+    expect(useUIStore.getState().dragState).toMatchObject({ kind: 'multi', ids: ['a', 'b'] })
     expect(useUIStore.getState().selectedIds).toEqual(['a', 'b'])
   })
 
@@ -865,7 +865,7 @@ describe('SelectTool multi-selection box (#47)', () => {
     expect(useUIStore.getState().interactionMode).toBe('multiRotate')
     expect(useUIStore.getState().dragState).toMatchObject({
       kind: 'multiRotate',
-      furnitureIds: ['a', 'b'],
+      ids: ['a', 'b'],
       pivot: PIVOT,
       delta: 0,
     })

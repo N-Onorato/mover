@@ -446,23 +446,23 @@ export function PropertiesPanel() {
   const selectedRoomIds = selectedIds.filter((id) => rooms.some((r) => r.id === id))
 
   let content
-  switch (selected?.type) {
+  switch (selected?.kind) {
     case 'room':
       content =
-        selectedWall?.roomId === selected.room.id ? (
-          <WallProperties room={selected.room} edgeIndex={selectedWall.edgeIndex} />
+        selectedWall?.roomId === selected.entity.id ? (
+          <WallProperties room={selected.entity} edgeIndex={selectedWall.edgeIndex} />
         ) : (
-          <RoomProperties room={selected.room} />
+          <RoomProperties room={selected.entity} />
         )
       break
     case 'interiorWall':
-      content = <InteriorWallProperties wall={selected.wall} />
+      content = <InteriorWallProperties wall={selected.entity} />
       break
     case 'furniture':
-      content = <FurnitureProperties instance={selected.furniture} />
+      content = <FurnitureProperties instance={selected.entity} />
       break
     case 'referenceImage':
-      content = <ImageProperties image={selected.image} />
+      content = <ImageProperties image={selected.entity} />
       break
     default:
       content = (

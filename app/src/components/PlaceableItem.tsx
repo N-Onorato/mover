@@ -1,5 +1,7 @@
 import type { FurnitureDefinition } from '../types/project'
 import { useUIStore } from '../store/uiStore'
+import { useProjectStore } from '../store/projectStore'
+import { formatLength } from '../utils/units'
 import { pixelsPerUnitFor } from '../utils/scale'
 import { setFurnitureDragImage } from './dragPreview'
 import type { ReactNode } from 'react'
@@ -22,6 +24,7 @@ export function PlaceableItem({ def, onChosen, actions }: Props) {
   const pendingPlacementDefId = useUIStore((s) => s.pendingPlacementDefId)
   const setPendingPlacement = useUIStore((s) => s.setPendingPlacement)
   const armed = pendingPlacementDefId === def.id
+  const units = useProjectStore((s) => s.project.settings.units)
 
   function handleDragStart(e: React.DragEvent) {
     e.dataTransfer.setData('application/mover-furniture', def.id)
@@ -35,6 +38,7 @@ export function PlaceableItem({ def, onChosen, actions }: Props) {
     // Dragging is its own placement path - don't leave a stale armed item
     // that would also place on the next canvas click.
     setPendingPlacement(null)
+    useUIStore.getState().setFurnitureDrag({ defId: def.id, landing: null })
   }
 
   // Click/tap arms the item for tap-to-place (click again to disarm). This is
@@ -50,12 +54,13 @@ export function PlaceableItem({ def, onChosen, actions }: Props) {
       className={`${styles.item} ${armed ? styles.armed : ''}`}
       draggable
       onDragStart={handleDragStart}
+      onDragEnd={() => useUIStore.getState().setFurnitureDrag(null)}
       onClick={handleClick}
     >
       <div className={styles.itemText}>
         <div className={styles.itemName}>{def.name}</div>
         <div className={styles.itemSize}>
-          {def.width}" x {def.depth}"
+          {formatLength(def.width, units)} x {formatLength(def.depth, units)}
         </div>
       </div>
       {actions && <div className={styles.itemActions}>{actions}</div>}

@@ -19,7 +19,7 @@ function ReferenceImageNode({ image: committed, pixelsPerUnit }: ImageNodeProps)
   // until pointer-up.
   const drag = useUIStore((s) =>
     (s.dragState?.kind === 'multi' || s.dragState?.kind === 'multiRotate') &&
-    s.dragState.imageIds.includes(committed.id)
+    s.dragState.ids.includes(committed.id)
       ? s.dragState
       : null,
   )

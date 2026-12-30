@@ -4,7 +4,7 @@ import { useProjectStore } from '../../store/projectStore'
 import { useUIStore } from '../../store/uiStore'
 import { polygonBoundingBox } from '../../utils/geometry'
 import { WallLengthLabel } from '../WallLengthLabel'
-import { rotatePoints } from '../tools/multiRotate'
+import { rotatePoints } from '../../entities/geometry'
 import type { Point, Room } from '../../types/project'
 import type { UnitSystem } from '../../utils/units'
 
@@ -59,16 +59,16 @@ function RoomShape({ room, pixelsPerUnit, units, showWallLabels }: RoomShapeProp
       : null,
   )
   const dx = useUIStore((s) =>
-    s.dragState?.kind === 'multi' && s.dragState.roomIds.includes(room.id) ? s.dragState.dx : 0,
+    s.dragState?.kind === 'multi' && s.dragState.ids.includes(room.id) ? s.dragState.dx : 0,
   )
   const dy = useUIStore((s) =>
-    s.dragState?.kind === 'multi' && s.dragState.roomIds.includes(room.id) ? s.dragState.dy : 0,
+    s.dragState?.kind === 'multi' && s.dragState.ids.includes(room.id) ? s.dragState.dy : 0,
   )
 
   // O7 (#47): the multi-rotate drag this room is part of, if any. Same F1
   // rule as above - rooms outside the selection see a constant null.
   const rotateDrag = useUIStore((s) =>
-    s.dragState?.kind === 'multiRotate' && s.dragState.roomIds.includes(room.id) ? s.dragState : null,
+    s.dragState?.kind === 'multiRotate' && s.dragState.ids.includes(room.id) ? s.dragState : null,
   )
 
   const effectivePoints: Point[] = wallVertexPoints

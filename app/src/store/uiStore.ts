@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Point } from '../types/project'
+import type { FurnitureInstance, Point } from '../types/project'
 import { clampScale } from '../utils/scale'
 
 export type Tool = 'select' | 'room' | 'interiorWall' | 'image'
@@ -118,48 +118,23 @@ export interface FurnitureRotateDragState {
   currentRotation: number
 }
 
-/** The single rigid-translation drag path for rooms, furniture, interior
- * walls, and reference images: dragging any selected body moves every
- * selected item of every type together (a lone selected item is just the
- * one-element case), preserving relative positions. Interior walls anchored
- * to a selected room ride along automatically even when not themselves
- * selected. Shape/rotation edits (vertex, wall-edge, furniture resize/rotate,
- * interior-wall endpoint) aren't rigid translations and keep their own
- * dedicated drag states below instead of folding into this one.
- *
- * F2: only the translation offset is stored, not a materialized copy of every
- * dragged entity's points/position - nothing in projectStore is mutated until
- * commit, so `dx`/`dy` applied to the still-current project state is always
- * equivalent to a snapshot-plus-delta, without allocating new point arrays on
- * every pointer-move. */
+/** Rigid move of the selection (rooms, furniture, interior walls, images),
+ * plus interior walls anchored to a selected room. Only the offset is stored;
+ * the project isn't touched until pointer-up. */
 export interface MultiDragState {
   kind: 'multi'
-  roomIds: string[]
-  furnitureIds: string[]
-  wallIds: string[]
-  imageIds: string[]
+  ids: string[]
   dx: number
   dy: number
 }
 
-/** O7 (#47): the multi-selection rotate drag - every selected room, furniture
- * instance, interior wall and reference image rotates as one rigid body about
- * `pivot` (the center of the selection's bounding box, frozen at pointer-down
- * so the pivot doesn't wander as the preview changes). Same id lists as
- * MultiDragState, built by the same function, so move and rotate always
- * agree on what is in the selection.
- *
- * Like the multi-move state it only stores the transform: nothing in
- * projectStore is touched until pointer-up, and the preview layers derive
- * live geometry by rotating the still-current project state by `delta`. */
+/** O7 (#47): rigid rotation of the selection about `pivot` (frozen at
+ * pointer-down). Same `ids` as a move would touch. */
 export interface MultiRotateDragState {
   kind: 'multiRotate'
-  roomIds: string[]
-  furnitureIds: string[]
-  wallIds: string[]
-  imageIds: string[]
+  ids: string[]
   pivot: Point
-  /** Live rotation in degrees (positive = clockwise), already snapped. */
+  /** Degrees, positive = clockwise, already snapped. */
   delta: number
 }
 
@@ -203,6 +178,8 @@ interface UIStore {
    * touch-friendly alternative to HTML5 drag-and-drop (which never fires on
    * touchscreens). */
   pendingPlacementDefId: string | null
+  /** Catalog piece being dragged (HTML5 drag) and where it would land, for the canvas outline. */
+  furnitureDrag: { defId: string; landing: FurnitureInstance | null } | null
   /** Which tab the catalog panel shows. Kept here rather than in the panel
    * because the mobile drawer unmounts CatalogPanel every time it closes, and
    * because saving a piece switches the panel to Sets so the user sees where
@@ -243,6 +220,7 @@ interface UIStore {
   setInteractionMode: (mode: InteractionMode) => void
   setDragAnchorWorld: (pt: Point | null) => void
   setPendingPlacement: (defId: string | null) => void
+  setFurnitureDrag: (drag: UIStore['furnitureDrag']) => void
   setCatalogTab: (tab: CatalogTab) => void
   /** Enters compare mode showing exactly `layoutIds` (plus the active one). */
   openComparison: (layoutIds: string[]) => void
@@ -394,6 +372,7 @@ export const useUIStore = create<UIStore>((set) => ({
   interactionMode: 'idle',
   dragAnchorWorld: null,
   pendingPlacementDefId: null,
+  furnitureDrag: null,
   catalogTab: 'catalog',
   compareMode: false,
   comparedLayoutIds: [],
@@ -433,6 +412,7 @@ export const useUIStore = create<UIStore>((set) => ({
   setInteractionMode: (mode) => set({ interactionMode: mode }),
   setDragAnchorWorld: (pt) => set({ dragAnchorWorld: pt }),
   setPendingPlacement: (defId) => set({ pendingPlacementDefId: defId }),
+  setFurnitureDrag: (furnitureDrag) => set({ furnitureDrag }),
   setCatalogTab: (tab) => set({ catalogTab: tab }),
   openComparison: (layoutIds) => set({ compareMode: true, comparedLayoutIds: layoutIds }),
   closeComparison: () => set({ compareMode: false }),
