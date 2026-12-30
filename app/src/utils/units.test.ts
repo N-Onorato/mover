@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseLength, roundLength } from './units'
+import { formatLength, parseLength, roundLength } from './units'
 
 describe('parseLength', () => {
   describe('imperial', () => {
@@ -63,5 +63,15 @@ describe('roundLength', () => {
     expect(roundLength(35.98)).toBe(36)
     expect(roundLength(35.94)).toBe(35.9)
     expect(roundLength(12.3456789)).toBe(12.3)
+  })
+})
+
+describe('formatLength', () => {
+  it('drops a trailing .0 and carries 11.96" up to the next foot', () => {
+    expect(formatLength(32, 'imperial')).toBe(`2' 8"`)
+    expect(formatLength(32.5, 'imperial')).toBe(`2' 8.5"`)
+    expect(formatLength(6, 'imperial')).toBe('6"')
+    expect(formatLength(35.96, 'imperial')).toBe(`3'`)
+    expect(formatLength(45, 'metric')).toBe('45 cm')
   })
 })

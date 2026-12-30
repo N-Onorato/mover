@@ -5,17 +5,22 @@ export function roundLength(value: number): number {
   return Math.round(value * 10) / 10
 }
 
+/** One decimal, dropping a trailing .0. */
+function tenths(n: number): string {
+  return n.toFixed(1).replace(/\.0$/, '')
+}
+
 export function formatLength(value: number, units: UnitSystem): string {
   if (units === 'metric') {
     if (value >= 100) return `${(value / 100).toFixed(2)} m`
-    return `${value.toFixed(1)} cm`
+    return `${tenths(value)} cm`
   }
-  const totalInches = value
-  const feet = Math.floor(totalInches / 12)
-  const inches = totalInches % 12
-  if (feet === 0) return `${inches.toFixed(1)}"`
+  const feet = Math.floor(value / 12)
+  const inches = roundLength(value % 12)
+  if (inches === 12) return `${feet + 1}'`
+  if (feet === 0) return `${tenths(inches)}"`
   if (inches === 0) return `${feet}'`
-  return `${feet}' ${inches.toFixed(1)}"`
+  return `${feet}' ${tenths(inches)}"`
 }
 
 export type ParseLengthResult =
