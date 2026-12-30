@@ -1,9 +1,9 @@
-import { useEffect } from 'react'
 import { ZOOM_STEP } from '../utils/scale'
+import { useKeyHandler } from '../keyboard/dispatcher'
 import { useUIStore } from '../store/uiStore'
 import { useProjectStore } from '../store/projectStore'
 import { useHistoryStore } from '../store/historyStore'
-import { formatShortcut, isTypingTarget, matchesShortcut } from '../keyboard/shortcuts'
+import { formatShortcut, matchesShortcut } from '../keyboard/shortcuts'
 import { TOOLBAR_TOOLS, selectTool } from './toolbarTools'
 import styles from './Toolbar.module.css'
 
@@ -20,17 +20,13 @@ export function Toolbar({ onToggleCatalog, onTogglePanels }: Props = {}) {
   const zoomBy = useUIStore((s) => s.zoomBy)
   const snapToGrid = useProjectStore((s) => s.project.settings.snapToGrid)
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.repeat || isTypingTarget(e.target)) return
-      const tool = TOOLBAR_TOOLS.find((t) => matchesShortcut(e, t.shortcutId))
-      if (!tool) return
-      e.preventDefault()
-      selectTool(tool.id)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  useKeyHandler((e) => {
+    if (e.repeat) return
+    const tool = TOOLBAR_TOOLS.find((t) => matchesShortcut(e, t.shortcutId))
+    if (!tool) return
+    e.preventDefault()
+    selectTool(tool.id)
+  })
 
   const handleToggleSnapToGrid = () => {
     useHistoryStore.getState().pushSnapshot(useProjectStore.getState().project)
