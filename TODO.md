@@ -4,7 +4,6 @@ Short backlog. One themed branch/PR per chunk; delete items as they ship. Keep d
 
 ## Cleanup
 - Click hit-testing in SelectTool.onPointerDown is still one hand-written loop per kind; fold body hits into `entities/kinds.ts` when adding a kind.
-- "Import image" is an action, not a tool (`selectTool` special-cases `'image'` in `components/toolbarTools.ts`).
 - Trim `specs/` when touching them; architecture.md's file tree is stale.
 
 ## Bugs

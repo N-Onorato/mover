@@ -4,7 +4,8 @@ import { useKeyHandler } from '../keyboard/dispatcher'
 import { useUIStore } from '../store/uiStore'
 import { useProjectStore } from '../store/projectStore'
 import { formatShortcut, matchesShortcut } from '../keyboard/shortcuts'
-import { TOOLBAR_TOOLS, selectTool } from './toolbarTools'
+import { TOOLBAR_TOOLS } from './toolbarTools'
+import { startImageImport } from '../canvas/tools/ImageTool'
 import styles from './Toolbar.module.css'
 
 interface Props {
@@ -25,7 +26,7 @@ export function Toolbar({ onToggleCatalog, onTogglePanels }: Props = {}) {
     const tool = TOOLBAR_TOOLS.find((t) => matchesShortcut(e, t.shortcutId))
     if (!tool) return
     e.preventDefault()
-    selectTool(tool.id)
+    useUIStore.getState().setActiveTool(tool.id)
   })
 
   const handleToggleSnapToGrid = () => {
@@ -44,13 +45,20 @@ export function Toolbar({ onToggleCatalog, onTogglePanels }: Props = {}) {
           <button
             key={t.id}
             className={`${styles.toolBtn} ${activeTool === t.id ? styles.active : ''}`}
-            onClick={() => selectTool(t.id)}
+            onClick={() => useUIStore.getState().setActiveTool(t.id)}
             title={`${t.label} (${formatShortcut(t.shortcutId)})`}
           >
             {t.label}
           </button>
         ))}
       </div>
+      <button
+        className={`${styles.toolBtn} ${activeTool === 'image' ? styles.active : ''}`}
+        onClick={startImageImport}
+        title={`Import a reference image to trace over (${formatShortcut('importImage')})`}
+      >
+        Import image…
+      </button>
       <div className={styles.zoom}>
         <button
           className={`${styles.toolBtn} ${snapToGrid ? styles.active : ''}`}
