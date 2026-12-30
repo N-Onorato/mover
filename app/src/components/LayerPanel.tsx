@@ -5,7 +5,6 @@ import { useLibraryStore } from '../store/libraryStore'
 import { commit } from '../store/commit'
 import { findDefinition } from '../furniture/catalog'
 import { findPiece } from '../furniture/resolve'
-import type { LayerKey } from '../entities/kinds'
 import { objectGroups, patchObject, type ObjectRow } from './objectList'
 import styles from './LayerPanel.module.css'
 
@@ -16,7 +15,14 @@ export function LayerPanel() {
   const lockedLayers = useUIStore((s) => s.lockedLayers)
   const toggleVisibility = useUIStore((s) => s.toggleLayerVisibility)
   const toggleLock = useUIStore((s) => s.toggleLayerLock)
-  const [collapsed, setCollapsed] = useState<Partial<Record<LayerKey, boolean>>>({})
+  // Collapsed layer groups and rooms, by layer key or room id.
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
+  const toggle = (key: string) =>
+    setCollapsed((c) => {
+      const next = new Set(c)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
   const [reorder, setReorder] = useState<Reorder>({ drag: null, drop: null })
 
   const groups = objectGroups(project, (id) => (findDefinition(id) ?? findPiece(pieces, id))?.name)
@@ -30,10 +36,10 @@ export function LayerPanel() {
             <div className={`${styles.row} ${styles.groupRow}`}>
               <button
                 className={styles.chevron}
-                onClick={() => setCollapsed((c) => ({ ...c, [g.layer]: !c[g.layer] }))}
-                title={collapsed[g.layer] ? 'Expand' : 'Collapse'}
+                onClick={() => toggle(g.layer)}
+                title={collapsed.has(g.layer) ? 'Expand' : 'Collapse'}
               >
-                {collapsed[g.layer] ? '▸' : '▾'}
+                <Chevron open={!collapsed.has(g.layer)} />
               </button>
               <ToggleButtons
                 visible={showLayers[g.layer]}
@@ -42,16 +48,26 @@ export function LayerPanel() {
                 onLock={() => toggleLock(g.layer)}
                 what="layer"
               />
-              <span className={styles.label}>{g.label}</span>
-              <span className={styles.count}>{g.rows.length || ''}</span>
+              <span className={`${styles.label} ${styles.groupLabel}`} onClick={() => toggle(g.layer)}>
+                {g.label}
+              </span>
+              <span className={styles.count}>{g.rows.filter((r) => r.depth === 0).length || ''}</span>
             </div>
-            {!collapsed[g.layer] && g.rows.map((row) => (
+            {!collapsed.has(g.layer) &&
+              g.rows
+                .filter((row) => row.item.kind !== 'interiorWall' || !collapsed.has(row.item.entity.roomId))
+                .map((row) => (
                 <ItemRow
                   key={row.item.entity.id}
                   row={row}
                   dimmed={!showLayers[g.layer]}
                   reorder={reorder}
                   setReorder={setReorder}
+                  chevron={
+                    row.item.kind === 'room' && g.rows.some((r) => r.item.kind === 'interiorWall' && r.item.entity.roomId === row.item.entity.id)
+                      ? { open: !collapsed.has(row.item.entity.id), toggle: () => toggle(row.item.entity.id) }
+                      : undefined
+                  }
                 />
               ))}
           </div>
@@ -74,7 +90,9 @@ function ItemRow({
   dimmed,
   reorder,
   setReorder,
+  chevron,
 }: {
+  chevron?: { open: boolean; toggle: () => void }
   row: ObjectRow
   dimmed: boolean
   reorder: Reorder
@@ -127,11 +145,26 @@ function ItemRow({
   return (
     <div
       className={`${styles.row} ${styles.itemRow} ${selected ? styles.selected : ''} ${dimmed || !entity.visible ? styles.dim : ''} ${dropEdge} ${drag?.id === entity.id ? styles.dragging : ''}`}
-      style={{ paddingLeft: 30 + row.depth * 16 }}
+      style={{ paddingLeft: 12 + row.depth * 20 }}
       onClick={select}
       onDoubleClick={() => row.editable && setEditing(true)}
       {...dnd}
     >
+      {chevron ? (
+        <button
+          className={styles.chevron}
+          onClick={(e) => {
+            e.stopPropagation()
+            chevron.toggle()
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          title={chevron.open ? 'Hide walls' : 'Show walls'}
+        >
+          <Chevron open={chevron.open} />
+        </button>
+      ) : (
+        <span className={styles.chevron} />
+      )}
       {row.editable ? (
         <ToggleButtons
           visible={entity.visible}
@@ -200,5 +233,13 @@ function ToggleButtons(props: {
         {props.locked ? 'L' : 'U'}
       </button>
     </>
+  )
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" className={open ? styles.open : undefined} aria-hidden>
+      <path d="M3 1.5 L7 5 L3 8.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }
