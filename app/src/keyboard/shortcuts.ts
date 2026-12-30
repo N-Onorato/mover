@@ -76,6 +76,10 @@ export const SHORTCUTS = {
     scope: 'global',
     combos: [{ key: 'Delete' }, { key: 'Backspace' }],
   },
+  copy: { category: 'Edit', label: 'Copy', scope: 'global', combos: [{ key: 'c', mod: true }] },
+  cut: { category: 'Edit', label: 'Cut', scope: 'global', combos: [{ key: 'x', mod: true }] },
+  paste: { category: 'Edit', label: 'Paste', scope: 'global', combos: [{ key: 'v', mod: true }] },
+  duplicate: { category: 'Edit', label: 'Duplicate', scope: 'global', combos: [{ key: 'd', mod: true }] },
   selectAll: {
     category: 'Edit',
     label: 'Select all',
@@ -127,6 +131,17 @@ export const SHORTCUTS = {
     label: 'Flip snap-to-grid while held',
     scope: 'global',
     gesture: [['Ctrl', 'Drag']],
+  },
+  'canvas.nudge': {
+    category: 'Canvas',
+    label: 'Nudge selection (Shift: one grid step)',
+    scope: 'global',
+    combos: [
+      { key: 'ArrowUp' },
+      { key: 'ArrowDown' },
+      { key: 'ArrowLeft' },
+      { key: 'ArrowRight' },
+    ],
   },
   'canvas.marqueeAdd': {
     category: 'Canvas',
@@ -210,6 +225,10 @@ const KEY_NAMES: Record<string, string> = {
   Backspace: 'Backspace',
   Escape: 'Esc',
   Enter: 'Enter',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
 }
 
 function comboKeycaps(combo: KeyCombo, mac: boolean): string[] {
