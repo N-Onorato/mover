@@ -110,6 +110,7 @@ export function pieceFromInstance(
     tags: [],
     builtIn: false,
     fillColor: instance.fillColor,
+    ...(instance.cornerRadius ? { cornerRadius: instance.cornerRadius } : {}),
     setId,
   }
 }

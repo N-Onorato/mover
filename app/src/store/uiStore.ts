@@ -118,6 +118,14 @@ export interface FurnitureRotateDragState {
   currentRotation: number
 }
 
+/** Dragging a corner-radius handle; `corner` indexes TL, TR, BR, BL. */
+export interface FurnitureRadiusDragState {
+  kind: 'furnitureRadius'
+  id: string
+  corner: number
+  current: number
+}
+
 /** Rigid move of the selection (rooms, furniture, interior walls, images),
  * plus interior walls anchored to a selected room. Only the offset is stored;
  * the project isn't touched until pointer-up. */
@@ -144,6 +152,7 @@ export type DragState =
   | InteriorWallEndpointDragState
   | FurnitureResizeDragState
   | FurnitureRotateDragState
+  | FurnitureRadiusDragState
   | MultiDragState
   | MultiRotateDragState
 
@@ -155,6 +164,7 @@ export type InteractionMode =
   | 'interiorWallEndpoint'
   | 'furnitureResize'
   | 'furnitureRotate'
+  | 'furnitureRadius'
   | 'multi'
   | 'multiRotate'
 

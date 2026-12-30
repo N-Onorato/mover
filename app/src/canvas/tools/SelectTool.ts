@@ -28,7 +28,7 @@ import {
   selectionRotateHandle,
   type Rect,
 } from './multiRotate'
-import { furnitureCenter, furnitureCorners } from '../../entities/geometry'
+import { furnitureCenter, furnitureCorners, pointInFurniture } from '../../entities/geometry'
 import { ENTITY_KINDS, KINDS, allEntities, kindDef, transformEntities } from '../../entities/kinds'
 
 // Hit-test thresholds are wider on touch devices - a fingertip can't land
@@ -40,6 +40,7 @@ const MARQUEE_MIN_DRAG_PX = 4
 export const FURNITURE_HANDLE_HIT_THRESHOLD_PX = isCoarsePointer ? 16 : 9
 export const FURNITURE_ROTATE_HANDLE_HIT_THRESHOLD_PX = isCoarsePointer ? 18 : 10
 export const FURNITURE_ROTATE_HANDLE_OFFSET_PX = 24
+export const RADIUS_HANDLE_HIT_THRESHOLD_PX = isCoarsePointer ? 14 : 7
 
 /** The rotate handle's world position: a fixed pixel offset above the
  * instance's top-mid edge, then rotated with the instance. */
@@ -47,6 +48,41 @@ export function furnitureRotateHandle(f: FurnitureInstance, ppu: number): Point 
   const center = furnitureCenter(f)
   const local: Point = { x: f.x + f.width / 2, y: f.y - FURNITURE_ROTATE_HANDLE_OFFSET_PX / ppu }
   return rotatePoint(local, center, f.rotation)
+}
+
+// Corner-radius handles ride the corner-to-centre diagonals: from a small
+// fixed inset at 0 out to RADIUS_INSET_MAX of the way in at 1 (a full oval),
+// leaving the middle free for moving the piece. Hidden on small pieces.
+const RADIUS_INSET_MIN_PX = 10
+const RADIUS_INSET_MAX = 0.6
+const RADIUS_HANDLE_MIN_SIDE_PX = 56
+const CORNER_SIGNS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const
+
+function radiusInsetRange(f: FurnitureInstance, ppu: number): [number, number] {
+  const lo = Math.min(RADIUS_INSET_MIN_PX / ppu / (Math.min(f.width, f.depth) / 2), RADIUS_INSET_MAX)
+  return [lo, RADIUS_INSET_MAX]
+}
+
+/** World positions of the four radius handles, TL, TR, BR, BL; none on small pieces. */
+export function furnitureRadiusHandles(f: FurnitureInstance, ppu: number): Point[] {
+  if (Math.min(f.width, f.depth) * ppu < RADIUS_HANDLE_MIN_SIDE_PX) return []
+  const [lo, hi] = radiusInsetRange(f, ppu)
+  const s = lo + Math.min(1, Math.max(0, f.cornerRadius ?? 0)) * (hi - lo)
+  const c = furnitureCenter(f)
+  return CORNER_SIGNS.map(([sx, sy]) =>
+    rotatePoint({ x: c.x + sx * (f.width / 2) * (1 - s), y: c.y + sy * (f.depth / 2) * (1 - s) }, c, f.rotation),
+  )
+}
+
+/** The cornerRadius that puts `corner`'s handle nearest `pt`. */
+export function radiusFromPointer(f: FurnitureInstance, corner: number, pt: Point, ppu: number): number {
+  const [lo, hi] = radiusInsetRange(f, ppu)
+  const c = furnitureCenter(f)
+  const l = rotatePoint(pt, c, -f.rotation)
+  const [sx, sy] = CORNER_SIGNS[corner]
+  const s = (2 - (sx * (l.x - c.x)) / (f.width / 2) - (sy * (l.y - c.y)) / (f.depth / 2)) / 2
+  const t = Math.min(1, Math.max(0, (s - lo) / (hi - lo)))
+  return Math.round(t * 100) / 100
 }
 
 // E3b: double-click-on-wall vertex insertion. Track the last edge that was
@@ -161,7 +197,7 @@ export const SelectTool: ToolHandlers = {
           (f) =>
             f.visible &&
             !f.locked &&
-            pointInRotatedRect(rawWorldPt, { x: f.x, y: f.y, width: f.width, height: f.depth }, f.rotation),
+            pointInFurniture(rawWorldPt, f),
         )
     const now = Date.now()
     const isDouble = !!hit && hit.id === lastFurnitureClick.id && isDoubleClick(lastFurnitureClick.at, now)
@@ -198,7 +234,7 @@ export const SelectTool: ToolHandlers = {
               f.visible &&
               !f.locked &&
               !selectedSet.has(f.id) &&
-              pointInRotatedRect(rawWorldPt, { x: f.x, y: f.y, width: f.width, height: f.depth }, f.rotation),
+              pointInFurniture(rawWorldPt, f),
           )
         if (!hitsUnselectedFurniture) {
           setSelectedWall(null)
@@ -225,6 +261,20 @@ export const SelectTool: ToolHandlers = {
           })
           lastClickEdge = null
           return
+        }
+
+        const radiusHandles = furnitureRadiusHandles(selectedFurniture, ppu)
+        for (let ci = 0; ci < radiusHandles.length; ci++) {
+          if (distance(rawWorldPt, radiusHandles[ci]) <= RADIUS_HANDLE_HIT_THRESHOLD_PX / ppu) {
+            setDragState({
+              kind: 'furnitureRadius',
+              id: selectedFurniture.id,
+              corner: ci,
+              current: selectedFurniture.cornerRadius ?? 0,
+            })
+            lastClickEdge = null
+            return
+          }
         }
 
         const corners = furnitureCorners(selectedFurniture)
@@ -259,7 +309,7 @@ export const SelectTool: ToolHandlers = {
       for (let fi = furnitureInstances.length - 1; fi >= 0; fi--) {
         const f = furnitureInstances[fi]
         if (!f.visible || f.locked) continue
-        if (pointInRotatedRect(rawWorldPt, { x: f.x, y: f.y, width: f.width, height: f.depth }, f.rotation)) {
+        if (pointInFurniture(rawWorldPt, f)) {
           // A click picks the piece's group (project/groups.ts); a selected piece drags the selection.
           const isSelected = selectedIds.includes(f.id)
           const ids = isSelected ? selectedIds : layout ? clickTarget(layout, f.id, selectedIds) : [f.id]
@@ -438,7 +488,7 @@ export const SelectTool: ToolHandlers = {
     setMarquee({ start: worldPt, end: worldPt, additive: modifiers.shift })
   },
 
-  onPointerMove(worldPt: Point, _ppu: number, modifiers: PointerModifiers) {
+  onPointerMove(worldPt: Point, ppu: number, modifiers: PointerModifiers) {
     const ui = useUIStore.getState()
     const { dragState, setDragState, marquee, setMarquee, dragAnchorWorld } = ui
     const mode = getInteractionMode(ui)
@@ -551,6 +601,12 @@ export const SelectTool: ToolHandlers = {
       // Ctrl flips snapping - SHORTCUTS['canvas.snapInvert'].
       const effectiveSnap = modifiers.ctrl ? !settings.snapToGrid : settings.snapToGrid
       setDragState({ ...dragState, delta: rotationDeltaFromPointer(dragState.pivot, worldPt, effectiveSnap) })
+      return
+    }
+
+    if (mode === 'furnitureRadius' && dragState?.kind === 'furnitureRadius') {
+      const f = activeFurnitureInstances(useProjectStore.getState().project).find((ff) => ff.id === dragState.id)
+      if (f) setDragState({ ...dragState, current: radiusFromPointer(f, dragState.corner, worldPt, ppu) })
       return
     }
 
@@ -688,6 +744,16 @@ export const SelectTool: ToolHandlers = {
             depth: roundLength(dragState.currentDepth),
           }),
         )
+      }
+      setDragState(null)
+      setDragAnchorWorld(null)
+      return
+    }
+
+    if (mode === 'furnitureRadius' && dragState?.kind === 'furnitureRadius') {
+      const f = activeFurnitureInstances(useProjectStore.getState().project).find((ff) => ff.id === dragState.id)
+      if (f && (f.cornerRadius ?? 0) !== dragState.current) {
+        commit((s) => s.updateFurniture(f.id, { cornerRadius: dragState.current }))
       }
       setDragState(null)
       setDragAnchorWorld(null)

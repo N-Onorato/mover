@@ -51,6 +51,7 @@ describe('definitionDefaults', () => {
       depth: 32,
       fillColor: CATEGORY_COLORS.seating,
       label: 'Sofa (3-seat)',
+      cornerRadius: 0,
     })
   })
 
@@ -60,8 +61,8 @@ describe('definitionDefaults', () => {
 })
 
 describe('resetPatch', () => {
-  it('restores size, color and label only', () => {
-    expect(Object.keys(resetPatch(sofa)).sort()).toEqual(['depth', 'fillColor', 'label', 'width'])
+  it('restores size, color, label and rounding only', () => {
+    expect(Object.keys(resetPatch(sofa)).sort()).toEqual(['cornerRadius', 'depth', 'fillColor', 'label', 'width'])
   })
 
   it('carries the definition values', () => {
@@ -70,6 +71,7 @@ describe('resetPatch', () => {
       depth: 40,
       fillColor: '#123456',
       label: "Mom's couch",
+      cornerRadius: 0,
     })
   })
 })
@@ -84,6 +86,7 @@ describe('matchesDefault', () => {
     expect(matchesDefault(makeInstance({ width: 70 }), sofa)).toBe(false)
     expect(matchesDefault(makeInstance({ label: 'zzz' }), sofa)).toBe(false)
     expect(matchesDefault(makeInstance({ fillColor: '#000000' }), sofa)).toBe(false)
+    expect(matchesDefault(makeInstance({ cornerRadius: 0.5 }), sofa)).toBe(false)
   })
 
   it('ignores float noise from parsed lengths', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest'
-import { SelectTool, computeSelectionBox } from './SelectTool'
+import { SelectTool, computeSelectionBox, furnitureRadiusHandles, radiusFromPointer } from './SelectTool'
 import { getInteractionMode, useUIStore } from '../../store/uiStore'
 import { useProjectStore } from '../../store/projectStore'
 import { activeFurnitureInstances } from '../../project/layouts'
@@ -1048,5 +1048,14 @@ describe('SelectTool multi-selection box (#47)', () => {
 
     SelectTool.onPointerDown(HANDLE, HANDLE, PPU, NO_MODS)
     expect(getInteractionMode(useUIStore.getState())).toBe('marquee')
+  })
+})
+
+describe('radius handles', () => {
+  it('maps a handle position back to its radius', () => {
+    const f = { ...makeFurniture(), x: 0, y: 0, width: 60, depth: 40, rotation: 30, cornerRadius: 0.5 }
+    const handles = furnitureRadiusHandles(f, 10)
+    expect(handles).toHaveLength(4)
+    handles.forEach((h, i) => expect(radiusFromPointer(f, i, h, 10)).toBeCloseTo(0.5))
   })
 })

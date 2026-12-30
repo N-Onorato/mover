@@ -22,6 +22,7 @@ export function withFurnitureDragPreview(f: FurnitureInstance, drag: DragState |
     return { ...f, x: drag.currentX, y: drag.currentY, width: drag.currentWidth, depth: drag.currentDepth }
   }
   if (drag?.kind === 'furnitureRotate' && drag.id === f.id) return { ...f, rotation: drag.currentRotation }
+  if (drag?.kind === 'furnitureRadius' && drag.id === f.id) return { ...f, cornerRadius: drag.current }
   return withMoveRotatePreview('furniture', f, drag)
 }
 

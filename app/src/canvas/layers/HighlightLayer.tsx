@@ -7,6 +7,7 @@ import {
   VERTEX_HIT_THRESHOLD_PX,
   FURNITURE_HANDLE_HIT_THRESHOLD_PX,
   furnitureRotateHandle,
+  furnitureRadiusHandles,
 } from '../tools/SelectTool'
 import { selectionRotateHandle, type Rect } from '../tools/multiRotate'
 import { furnitureCorners, imageCorners } from '../../entities/geometry'
@@ -215,11 +216,13 @@ export function HighlightLayer({ pixelsPerUnit: ppu }: Props) {
   let furnitureHandles: { x: number; y: number }[] = []
   let rotateHandlePt: { x: number; y: number } | null = null
   let rotateStalk: number[] | null = null
+  let radiusHandles: Point[] = []
 
   if (selectedFurniture && !selectedFurniture.locked) {
     const corners = furnitureCorners(selectedFurniture)
     furnitureOutline = corners.flatMap((p) => [p.x * ppu, p.y * ppu])
     furnitureHandles = corners.map((p) => ({ x: p.x * ppu, y: p.y * ppu }))
+    radiusHandles = furnitureRadiusHandles(selectedFurniture, ppu).map((p) => ({ x: p.x * ppu, y: p.y * ppu }))
 
     const rotateHandle = furnitureRotateHandle(selectedFurniture, ppu)
     rotateHandlePt = { x: rotateHandle.x * ppu, y: rotateHandle.y * ppu }
@@ -272,6 +275,9 @@ export function HighlightLayer({ pixelsPerUnit: ppu }: Props) {
           opacity={0.85}
           listening={false}
         />
+      ))}
+      {radiusHandles.map((p, i) => (
+        <Circle key={`radius-handle-${i}`} x={p.x} y={p.y} radius={4} fill="#fff" stroke="#4a9eff" strokeWidth={1.5} listening={false} />
       ))}
       {rotateStalk && <Line points={rotateStalk} stroke="#4caf50" strokeWidth={1} listening={false} />}
       {rotateHandlePt && (
