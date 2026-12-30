@@ -14,17 +14,18 @@ import { InteriorWallLayer } from './layers/InteriorWallLayer'
 import { HighlightLayer } from './layers/HighlightLayer'
 import { FurnitureLayer } from './layers/FurnitureLayer'
 import { SelectionLayer } from './layers/SelectionLayer'
+import { DropPreviewLayer } from './layers/DropPreviewLayer'
 import { Rulers } from './Rulers'
 import { DrawingControls } from './DrawingControls'
 import { FlowIndicator } from './FlowIndicator'
 import { TOOLS } from './tools'
 import type { PointerModifiers } from './tools/types'
-import type { Point } from '../types/project'
+import type { FurnitureInstance, Point } from '../types/project'
 import { pixelsPerUnitFor } from '../utils/scale'
 import { setStage } from './stageRegistry'
 import { matchesShortcut } from '../keyboard/shortcuts'
 import { useKeyHandler } from '../keyboard/dispatcher'
-import { toWorld, toWorldPerSetting, pointerToWorld, livePixelsPerUnit } from './pointerToWorld'
+import { toWorld, snapWorld, pointerToWorld, livePixelsPerUnit } from './pointerToWorld'
 import { useMouseGestures } from './useMouseGestures'
 import { useTouchGestures } from './useTouchGestures'
 import styles from './LayoutCanvas.module.css'
@@ -42,13 +43,22 @@ function getModifiers(e: KonvaEventObject<PointerEvent>): PointerModifiers {
   return { shift: e.evt.shiftKey, ctrl: e.evt.ctrlKey }
 }
 
-/** Shared placement path for catalog drag-drop and tap-to-place: snapshot
- * for undo, create the instance at worldPt, select it. */
-function placeFurnitureAt(defId: string, worldPt: Point) {
+/** Where a catalog piece dropped at a screen point lands: centered on the
+ * cursor, then its top-left snapped so the edges line up with the grid. Ctrl
+ * flips snapping, as it does for pointer events. */
+function furnitureLanding(defId: string, screenPos: Point, ctrl: boolean): FurnitureInstance | null {
   const def = resolveDefinition(defId)
-  if (!def) return
+  if (!def) return null
+  const instance = createFurnitureInstance(def, toWorld(screenPos, false))
+  const { snapToGrid } = useProjectStore.getState().project.settings
+  return snapToGrid !== ctrl ? { ...instance, ...snapWorld(instance) } : instance
+}
+
+/** Shared placement path for catalog drag-drop and tap-to-place. */
+function placeFurnitureAt(defId: string, screenPos: Point, ctrl: boolean) {
+  const instance = furnitureLanding(defId, screenPos, ctrl)
+  if (!instance) return
   useHistoryStore.getState().pushSnapshot(useProjectStore.getState().project)
-  const instance = createFurnitureInstance(def, worldPt)
   useProjectStore.getState().addFurniture(instance)
   useUIStore.getState().setSelection([instance.id])
 }
@@ -138,7 +148,7 @@ export function LayoutCanvas() {
         // tool: place the pending furniture at the tap point and disarm.
         const pendingDefId = useUIStore.getState().pendingPlacementDefId
         if (pendingDefId) {
-          placeFurnitureAt(pendingDefId, toWorldPerSetting(pos))
+          placeFurnitureAt(pendingDefId, pos, e.evt.ctrlKey)
           useUIStore.getState().setPendingPlacement(null)
           return
         }
@@ -188,20 +198,31 @@ export function LayoutCanvas() {
     [touch, mouse],
   )
 
+  function containerPos(e: React.DragEvent<HTMLDivElement>): Point | null {
+    const rect = containerRef.current?.getBoundingClientRect()
+    return rect ? { x: e.clientX - rect.left, y: e.clientY - rect.top } : null
+  }
+
   function handleDragOver(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault()
+    const drag = useUIStore.getState().furnitureDrag
+    const pos = containerPos(e)
+    if (!drag || !pos) return
+    useUIStore.getState().setFurnitureDrag({ ...drag, landing: furnitureLanding(drag.defId, pos, e.ctrlKey) })
+  }
+
+  function handleDragLeave(e: React.DragEvent<HTMLDivElement>) {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+    const drag = useUIStore.getState().furnitureDrag
+    if (drag) useUIStore.getState().setFurnitureDrag({ ...drag, landing: null })
   }
 
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault()
+    useUIStore.getState().setFurnitureDrag(null)
     const defId = e.dataTransfer.getData('application/mover-furniture')
-    if (!defId) return
-
-    const rect = containerRef.current?.getBoundingClientRect()
-    if (!rect) return
-    const pos = { x: e.clientX - rect.left, y: e.clientY - rect.top }
-
-    placeFurnitureAt(defId, toWorldPerSetting(pos))
+    const pos = containerPos(e)
+    if (defId && pos) placeFurnitureAt(defId, pos, e.ctrlKey)
   }
 
   const cursorStyle = toolId === 'room' || toolId === 'interiorWall' ? 'crosshair' : 'default'
@@ -212,6 +233,7 @@ export function LayoutCanvas() {
       className={styles.container}
       onWheel={mouse.handleWheel}
       onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       style={{ background: settings.backgroundColor, cursor: cursorStyle }}
     >
@@ -246,6 +268,7 @@ export function LayoutCanvas() {
         <FurnitureLayer pixelsPerUnit={pixelsPerUnit} />
         <HighlightLayer pixelsPerUnit={pixelsPerUnit} />
         <SelectionLayer pixelsPerUnit={pixelsPerUnit} units={settings.units} />
+        <DropPreviewLayer pixelsPerUnit={pixelsPerUnit} />
       </Stage>
       <Rulers
         pixelsPerUnit={pixelsPerUnit}

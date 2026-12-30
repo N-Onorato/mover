@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Point } from '../types/project'
+import type { FurnitureInstance, Point } from '../types/project'
 import { clampScale } from '../utils/scale'
 
 export type Tool = 'select' | 'room' | 'interiorWall' | 'image'
@@ -203,6 +203,8 @@ interface UIStore {
    * touch-friendly alternative to HTML5 drag-and-drop (which never fires on
    * touchscreens). */
   pendingPlacementDefId: string | null
+  /** Catalog piece being dragged (HTML5 drag) and where it would land, for the canvas outline. */
+  furnitureDrag: { defId: string; landing: FurnitureInstance | null } | null
   /** Which tab the catalog panel shows. Kept here rather than in the panel
    * because the mobile drawer unmounts CatalogPanel every time it closes, and
    * because saving a piece switches the panel to Sets so the user sees where
@@ -243,6 +245,7 @@ interface UIStore {
   setInteractionMode: (mode: InteractionMode) => void
   setDragAnchorWorld: (pt: Point | null) => void
   setPendingPlacement: (defId: string | null) => void
+  setFurnitureDrag: (drag: UIStore['furnitureDrag']) => void
   setCatalogTab: (tab: CatalogTab) => void
   /** Enters compare mode showing exactly `layoutIds` (plus the active one). */
   openComparison: (layoutIds: string[]) => void
@@ -394,6 +397,7 @@ export const useUIStore = create<UIStore>((set) => ({
   interactionMode: 'idle',
   dragAnchorWorld: null,
   pendingPlacementDefId: null,
+  furnitureDrag: null,
   catalogTab: 'catalog',
   compareMode: false,
   comparedLayoutIds: [],
@@ -433,6 +437,7 @@ export const useUIStore = create<UIStore>((set) => ({
   setInteractionMode: (mode) => set({ interactionMode: mode }),
   setDragAnchorWorld: (pt) => set({ dragAnchorWorld: pt }),
   setPendingPlacement: (defId) => set({ pendingPlacementDefId: defId }),
+  setFurnitureDrag: (furnitureDrag) => set({ furnitureDrag }),
   setCatalogTab: (tab) => set({ catalogTab: tab }),
   openComparison: (layoutIds) => set({ compareMode: true, comparedLayoutIds: layoutIds }),
   closeComparison: () => set({ compareMode: false }),

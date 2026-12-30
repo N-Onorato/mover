@@ -35,6 +35,7 @@ export function PlaceableItem({ def, onChosen, actions }: Props) {
     // Dragging is its own placement path - don't leave a stale armed item
     // that would also place on the next canvas click.
     setPendingPlacement(null)
+    useUIStore.getState().setFurnitureDrag({ defId: def.id, landing: null })
   }
 
   // Click/tap arms the item for tap-to-place (click again to disarm). This is
@@ -50,6 +51,7 @@ export function PlaceableItem({ def, onChosen, actions }: Props) {
       className={`${styles.item} ${armed ? styles.armed : ''}`}
       draggable
       onDragStart={handleDragStart}
+      onDragEnd={() => useUIStore.getState().setFurnitureDrag(null)}
       onClick={handleClick}
     >
       <div className={styles.itemText}>

@@ -15,14 +15,13 @@ import { TOOLS } from './tools'
 export function toWorld(pos: Point, snap: boolean): Point {
   const { view } = useUIStore.getState()
   const world = screenToWorld(pos, view)
-  if (!snap) return world
-  const { gridSize } = useProjectStore.getState().project.settings
-  return snapToGrid(world, adaptiveGridSize(gridSize, view.scale))
+  return snap ? snapWorld(world) : world
 }
 
-/** toWorld, snapped according to the project's snap-to-grid setting. */
-export function toWorldPerSetting(pos: Point): Point {
-  return toWorld(pos, useProjectStore.getState().project.settings.snapToGrid)
+/** Snap a world point to the grid at the current zoom. */
+export function snapWorld(pt: Point): Point {
+  const { gridSize } = useProjectStore.getState().project.settings
+  return snapToGrid(pt, adaptiveGridSize(gridSize, useUIStore.getState().view.scale))
 }
 
 /**
