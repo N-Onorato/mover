@@ -10,8 +10,7 @@ Short backlog. One themed branch/PR per chunk; delete items as they ship. Keep d
 - Metric projects place catalog pieces with inch values as cm (60" sofa -> 60 cm); `definitionDefaults` never converts.
 
 ## Features
-- Object list panel like Figma (order, groups, per-item visibility/lock, rename) replacing category-only LayerPanel
-- Per-object z-order (paint order + reversed hit-test)
+- Per-object z-order (paint order + reversed hit-test); drag to reorder in the Layers list
 - Groups (move/select together)
 - Circular/ellipse furniture (`FurnitureShape` has an unused `path` variant; only rects render)
 - Clearer Room / Interior Wall onboarding (interior wall silently needs first click inside an unlocked room)

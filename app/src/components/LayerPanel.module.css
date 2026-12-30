@@ -66,3 +66,24 @@
     font-size: 13px;
   }
 }
+
+.groupRow .label { font-weight: 600; }
+.count { font-size: 11px; color: #777; padding-right: 4px; }
+.chevron {
+  width: 16px; background: none; border: none; color: #888; cursor: pointer; padding: 0; font-size: 11px;
+}
+.itemRow { cursor: default; padding-top: 3px; padding-bottom: 3px; }
+.itemRow .label { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.selected, .selected:hover { background: #2d5be355; }
+.dim .label { color: #777; }
+.togglePad { width: 44px; flex-shrink: 0; }
+.rename {
+  flex: 1; min-width: 0; font-size: 12px; background: #1e1e1e; color: #eee;
+  border: 1px solid #2d5be3; border-radius: 3px; padding: 1px 4px;
+}
+
+/* Item toggles in their default state show on hover only, like Figma. */
+@media (pointer: fine) {
+  .itemRow .iconBtn.default { opacity: 0; }
+  .itemRow:hover .iconBtn.default { opacity: 1; }
+}
