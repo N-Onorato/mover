@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import type { FurnitureInstance, InteriorWall, ReferenceImage, Room } from '../../types/project'
+import type { FurnitureInstance, InteriorWall, Project, ReferenceImage, Room } from '../../types/project'
 import {
   normalizeDegrees,
-  normalizeDelta,
-  pointInRect,
-  rectCenter,
   rotateFurniture,
   rotateImage,
   rotateInteriorWall,
   rotatePoints,
-  rotateSelectionPatches,
+} from '../../entities/geometry'
+import { KINDS, transformEntities, type EntityWriter } from '../../entities/kinds'
+import {
+  normalizeDelta,
+  pointInRect,
+  rectCenter,
   rotationDeltaFromPointer,
   selectionBounds,
   selectionBoxRect,
@@ -129,27 +131,24 @@ describe('rotationDeltaFromPointer', () => {
 
 describe('selectionBounds', () => {
   it('is null for an empty selection', () => {
-    expect(selectionBounds({ rooms: [], walls: [], furniture: [], images: [] })).toBeNull()
+    expect(selectionBounds([])).toBeNull()
   })
 
   it('covers room points, wall endpoints, furniture and image boxes together', () => {
-    const bounds = selectionBounds({
-      rooms: [makeRoom()], // x 10..20, y 0..10
-      walls: [makeWall({ a: { x: 30, y: 5 }, b: { x: 40, y: 5 } })],
-      furniture: [makeFurniture({ x: 0, y: 20, width: 6, depth: 4 })], // x 0..6, y 20..24
-      images: [makeImage({ x: 12, y: -8, width: 4, height: 4 })], // y -8..-4
-    })
+    const bounds = selectionBounds([
+      ...KINDS.room.outline(makeRoom()), // x 10..20, y 0..10
+      ...KINDS.interiorWall.outline(makeWall({ a: { x: 30, y: 5 }, b: { x: 40, y: 5 } })),
+      ...KINDS.furniture.outline(makeFurniture({ x: 0, y: 20, width: 6, depth: 4 })), // x 0..6, y 20..24
+      ...KINDS.referenceImage.outline(makeImage({ x: 12, y: -8, width: 4, height: 4 })), // y -8..-4
+    ])
     expect(bounds).toEqual({ x: 0, y: -8, width: 40, height: 32 })
   })
 
   it('uses the rotated corners of furniture, not its unrotated box', () => {
     // 10 x 2 box centered at the origin, turned 90 degrees: 2 wide, 10 tall.
-    const bounds = selectionBounds({
-      rooms: [],
-      walls: [],
-      furniture: [makeFurniture({ x: -5, y: -1, width: 10, depth: 2, rotation: 90 })],
-      images: [],
-    })
+    const bounds = selectionBounds(
+      KINDS.furniture.outline(makeFurniture({ x: -5, y: -1, width: 10, depth: 2, rotation: 90 })),
+    )
     expect(bounds!.x).toBeCloseTo(-1)
     expect(bounds!.y).toBeCloseTo(-5)
     expect(bounds!.width).toBeCloseTo(2)
@@ -157,12 +156,9 @@ describe('selectionBounds', () => {
   })
 
   it('uses the rotated corners of an image', () => {
-    const bounds = selectionBounds({
-      rooms: [],
-      walls: [],
-      furniture: [],
-      images: [makeImage({ x: -5, y: -1, width: 10, height: 2, rotation: 90 })],
-    })
+    const bounds = selectionBounds(
+      KINDS.referenceImage.outline(makeImage({ x: -5, y: -1, width: 10, height: 2, rotation: 90 })),
+    )
     expect(bounds!.width).toBeCloseTo(2)
     expect(bounds!.height).toBeCloseTo(10)
   })
@@ -273,41 +269,67 @@ describe('rotating entities about a pivot', () => {
   })
 })
 
-describe('rotateSelectionPatches', () => {
-  it('returns patches only for targeted entities, across all four types', () => {
-    const rooms = [makeRoom({ id: 'room-1' }), makeRoom({ id: 'room-other' })]
-    const furniture = [makeFurniture({ id: 'f1' }), makeFurniture({ id: 'f-other' })]
-    const walls = [makeWall({ id: 'w1' }), makeWall({ id: 'w-other' })]
-    const images = [makeImage({ id: 'i1' }), makeImage({ id: 'i-other' })]
+function projectWith(p: { rooms?: Room[]; furniture?: FurnitureInstance[]; walls?: InteriorWall[]; images?: ReferenceImage[] }) {
+  return {
+    rooms: p.rooms ?? [],
+    interiorWalls: p.walls ?? [],
+    referenceImages: p.images ?? [],
+    furnitureLayouts: [{ id: 'l1', name: 'L1', furnitureInstances: p.furniture ?? [] }],
+    activeFurnitureLayoutId: 'l1',
+  } as unknown as Project
+}
 
-    const patches = rotateSelectionPatches(
-      { rooms, furniture, walls, images },
-      { roomIds: ['room-1'], furnitureIds: ['f1'], wallIds: ['w1'], imageIds: ['i1', 'i-missing'] },
-      { x: 0, y: 0 },
-      90,
+function recordingWriter() {
+  const saved: Record<string, unknown> = {}
+  const put = (id: string, patch: unknown) => void (saved[id] = patch)
+  const writer: EntityWriter = {
+    updateRoom: put,
+    updateInteriorWall: put,
+    updateFurniture: put,
+    updateReferenceImage: put,
+  }
+  return { saved, writer }
+}
+
+describe('transformEntities (rotate)', () => {
+  it('saves only targeted entities, across all four kinds', () => {
+    const project = projectWith({
+      rooms: [makeRoom({ id: 'room-1' }), makeRoom({ id: 'room-other' })],
+      furniture: [makeFurniture({ id: 'f1' }), makeFurniture({ id: 'f-other' })],
+      walls: [makeWall({ id: 'w1' }), makeWall({ id: 'w-other' })],
+      images: [makeImage({ id: 'i1' }), makeImage({ id: 'i-other' })],
+    })
+    const { saved, writer } = recordingWriter()
+    transformEntities(project, ['room-1', 'f1', 'w1', 'i1', 'i-missing'], writer, (def, e) =>
+      def.rotate(e, { x: 0, y: 0 }, 90),
     )
-
-    expect(patches.rooms.map((r) => r.id)).toEqual(['room-1'])
-    expect(patches.furniture.map((f) => f.id)).toEqual(['f1'])
-    expect(patches.walls.map((w) => w.id)).toEqual(['w1'])
-    expect(patches.images.map((i) => i.id)).toEqual(['i1'])
-    expect(patches.rooms[0].points[0].y).toBeCloseTo(10)
-    expect(patches.furniture[0].patch.rotation).toBeCloseTo(90)
+    expect(Object.keys(saved).sort()).toEqual(['f1', 'i1', 'room-1', 'w1'])
+    expect((saved['room-1'] as Room).points[0].y).toBeCloseTo(10)
+    expect((saved.f1 as FurnitureInstance).rotation).toBeCloseTo(90)
   })
 
   it('keeps relative positions: the same rigid turn applied to every member', () => {
-    const f1 = makeFurniture({ id: 'f1', x: 0, y: 0, width: 2, depth: 2 })
-    const f2 = makeFurniture({ id: 'f2', x: 10, y: 0, width: 2, depth: 2 })
-    const patches = rotateSelectionPatches(
-      { rooms: [], furniture: [f1, f2], walls: [], images: [] },
-      { roomIds: [], furnitureIds: ['f1', 'f2'], wallIds: [], imageIds: [] },
-      { x: 6, y: 1 },
-      180,
-    )
+    const project = projectWith({
+      furniture: [
+        makeFurniture({ id: 'f1', x: 0, y: 0, width: 2, depth: 2 }),
+        makeFurniture({ id: 'f2', x: 10, y: 0, width: 2, depth: 2 }),
+      ],
+    })
+    const { saved, writer } = recordingWriter()
+    transformEntities(project, ['f1', 'f2'], writer, (def, e) => def.rotate(e, { x: 6, y: 1 }, 180))
     // 180 about the midpoint swaps the two pieces.
-    expect(patches.furniture[0].patch.x).toBeCloseTo(10)
-    expect(patches.furniture[0].patch.y).toBeCloseTo(0)
-    expect(patches.furniture[1].patch.x).toBeCloseTo(0)
-    expect(patches.furniture[1].patch.y).toBeCloseTo(0)
+    const f1 = saved.f1 as FurnitureInstance
+    const f2 = saved.f2 as FurnitureInstance
+    expect(f1.x).toBeCloseTo(10)
+    expect(f1.y).toBeCloseTo(0)
+    expect(f2.x).toBeCloseTo(0)
+    expect(f2.y).toBeCloseTo(0)
+  })
+
+  it('moves image calibration points with a translate', () => {
+    const img = makeImage({ calibration: { p1: { x: 0, y: 0 }, p2: { x: 10, y: 0 }, realWorldDistance: 10 } })
+    const moved = KINDS.referenceImage.translate(img, 3, 4)
+    expect(moved.calibration?.p1).toEqual({ x: 3, y: 4 })
+    expect(moved.calibration?.p2).toEqual({ x: 13, y: 4 })
   })
 })

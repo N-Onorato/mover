@@ -6,16 +6,15 @@ import {
   computeSelectionBox,
   VERTEX_HIT_THRESHOLD_PX,
   FURNITURE_HANDLE_HIT_THRESHOLD_PX,
-  furnitureCorners,
   furnitureRotateHandle,
-  imageCorners,
 } from '../tools/SelectTool'
-import { rotatePoints, selectionRotateHandle, type Rect } from '../tools/multiRotate'
+import { selectionRotateHandle, type Rect } from '../tools/multiRotate'
+import { furnitureCorners, imageCorners } from '../../entities/geometry'
+import { allEntities, kindDef } from '../../entities/kinds'
 import { rectPoints, rotatePoint } from '../../utils/geometry'
 import { wallThresholdWorld } from '../../utils/wallThreshold'
-import { activeFurnitureInstances } from '../../project/layouts'
 import { useSelectedEntity } from '../../hooks/useSelectedEntity'
-import { withFurnitureDragPreview, withImageDragPreview, wallEndpointsWithDragPreview } from './dragPreview'
+import { withFurnitureDragPreview, withImageDragPreview, withMoveRotatePreview } from './dragPreview'
 import type { Point } from '../../types/project'
 
 interface Props {
@@ -112,10 +111,6 @@ function MultiSelectionBox({
 export function HighlightLayer({ pixelsPerUnit: ppu }: Props) {
   const selectedIds = useUIStore((s) => s.selectedIds)
   const selectedWall = useUIStore((s) => s.selectedWall)
-  const rooms = useProjectStore((s) => s.project.rooms)
-  const interiorWalls = useProjectStore((s) => s.project.interiorWalls)
-  const furnitureInstances = useProjectStore((s) => activeFurnitureInstances(s.project))
-  const referenceImages = useProjectStore((s) => s.project.referenceImages)
   const dragState = useUIStore((s) => s.dragState)
   const project = useProjectStore((s) => s.project)
 
@@ -128,13 +123,13 @@ export function HighlightLayer({ pixelsPerUnit: ppu }: Props) {
   )
 
   const selected = useSelectedEntity()
-  const selectedRoom = selected?.type === 'room' ? selected.room : undefined
-  const selectedWallEntity = selected?.type === 'interiorWall' ? selected.wall : undefined
+  const selectedRoom = selected?.kind === 'room' ? selected.entity : undefined
+  const selectedWallEntity = selected?.kind === 'interiorWall' ? selected.entity : undefined
   // Live drag preview, so handles and outlines track the entity mid-drag.
   const selectedFurniture =
-    selected?.type === 'furniture' ? withFurnitureDragPreview(selected.furniture, dragState) : undefined
+    selected?.kind === 'furniture' ? withFurnitureDragPreview(selected.entity, dragState) : undefined
   const selectedImage =
-    selected?.type === 'referenceImage' ? withImageDragPreview(selected.image, dragState) : undefined
+    selected?.kind === 'referenceImage' ? withImageDragPreview(selected.entity, dragState) : undefined
 
   // Multi-select: no per-entity resize/rotate/vertex handles (those only make
   // sense for a single entity), just a plain outline per selected item so a
@@ -144,36 +139,14 @@ export function HighlightLayer({ pixelsPerUnit: ppu }: Props) {
     const idSet = new Set(selectedIds)
     const multiDrag = dragState?.kind === 'multi' ? dragState : null
     const rotateDrag = dragState?.kind === 'multiRotate' ? dragState : null
-    const outlines: { points: number[]; closed: boolean }[] = []
-    for (const r of rooms) {
-      if (idSet.has(r.id)) {
-        const points =
-          multiDrag && multiDrag.roomIds.includes(r.id)
-            ? r.points.map((p) => ({ x: p.x + multiDrag.dx, y: p.y + multiDrag.dy }))
-            : rotateDrag && rotateDrag.roomIds.includes(r.id)
-              ? rotatePoints(r.points, rotateDrag.pivot, rotateDrag.delta)
-              : r.points
-        outlines.push({ points: points.flatMap((p) => [p.x * ppu, p.y * ppu]), closed: true })
-      }
-    }
-    for (const f of furnitureInstances) {
-      if (idSet.has(f.id) && f.visible && !f.locked) {
-        const live = withFurnitureDragPreview(f, dragState)
-        outlines.push({ points: furnitureCorners(live).flatMap((p) => [p.x * ppu, p.y * ppu]), closed: true })
-      }
-    }
-    for (const w of interiorWalls) {
-      if (idSet.has(w.id)) {
-        const seg = wallEndpointsWithDragPreview(w, dragState)
-        outlines.push({ points: [seg.a.x * ppu, seg.a.y * ppu, seg.b.x * ppu, seg.b.y * ppu], closed: false })
-      }
-    }
-    for (const img of referenceImages) {
-      if (idSet.has(img.id) && img.visible && !img.locked) {
-        const live = withImageDragPreview(img, dragState)
-        outlines.push({ points: imageCorners(live).flatMap((p) => [p.x * ppu, p.y * ppu]), closed: true })
-      }
-    }
+    const outlines = allEntities(project)
+      .filter(({ kind, entity }) => idSet.has(entity.id) && kindDef(kind).live(entity, project))
+      .map(({ kind, entity }) => ({
+        points: kindDef(kind)
+          .outline(withMoveRotatePreview(kind, entity, dragState))
+          .flatMap((p) => [p.x * ppu, p.y * ppu]),
+        closed: kind !== 'interiorWall',
+      }))
 
     return (
       <Layer listening={false}>

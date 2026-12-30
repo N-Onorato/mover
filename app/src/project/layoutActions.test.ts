@@ -71,7 +71,7 @@ describe('activateFurnitureLayout', () => {
   it('drops an in-flight drag so it cannot commit against the layout left behind', () => {
     useUIStore.setState({
       selectedIds: ['furn-1'],
-      dragState: { kind: 'multi', roomIds: [], furnitureIds: ['furn-1'], wallIds: [], imageIds: [], dx: 5, dy: 5 },
+      dragState: { kind: 'multi', ids: ['furn-1'], dx: 5, dy: 5 },
       interactionMode: 'multi',
     })
 

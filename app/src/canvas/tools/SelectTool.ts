@@ -1,6 +1,6 @@
 import { roundLength } from '../../utils/units'
-import type { FurnitureInstance, Point, Project, ReferenceImage } from '../../types/project'
-import { useUIStore, type MultiDragState } from '../../store/uiStore'
+import type { FurnitureInstance, Point, Project } from '../../types/project'
+import { useUIStore } from '../../store/uiStore'
 import { useProjectStore } from '../../store/projectStore'
 import { useHistoryStore } from '../../store/historyStore'
 import {
@@ -10,7 +10,6 @@ import {
   pointInPolygon,
   pointInRotatedRect,
   pointsEqual,
-  rectPoints,
   rotatePoint,
 } from '../../utils/geometry'
 import { isDoubleClick } from '../../utils/doubleClick'
@@ -22,13 +21,14 @@ import { activeFurnitureInstances } from '../../project/layouts'
 import {
   pointInRect,
   rectCenter,
-  rotateSelectionPatches,
   rotationDeltaFromPointer,
   selectionBounds,
   selectionBoxRect,
   selectionRotateHandle,
   type Rect,
 } from './multiRotate'
+import { furnitureCenter, furnitureCorners } from '../../entities/geometry'
+import { ENTITY_KINDS, KINDS, allEntities, kindDef, transformEntities } from '../../entities/kinds'
 
 // Hit-test thresholds are wider on touch devices - a fingertip can't land
 // within a few pixels the way a mouse cursor can.
@@ -39,25 +39,6 @@ const MARQUEE_MIN_DRAG_PX = 4
 export const FURNITURE_HANDLE_HIT_THRESHOLD_PX = isCoarsePointer ? 16 : 9
 export const FURNITURE_ROTATE_HANDLE_HIT_THRESHOLD_PX = isCoarsePointer ? 18 : 10
 export const FURNITURE_ROTATE_HANDLE_OFFSET_PX = 24
-
-/** Center of a furniture instance's unrotated box - the pivot both rendering
- * and hit-testing rotate around. */
-export function furnitureCenter(f: Pick<FurnitureInstance, 'x' | 'y' | 'width' | 'depth'>): Point {
-  return { x: f.x + f.width / 2, y: f.y + f.depth / 2 }
-}
-
-/** The 4 rotated corners of a furniture instance, in rectPoints order
- * (TL, TR, BR, BL) before rotation is applied. */
-export function furnitureCorners(f: FurnitureInstance): Point[] {
-  const center = furnitureCenter(f)
-  return rectPoints(f.x, f.y, f.width, f.depth).map((p) => rotatePoint(p, center, f.rotation))
-}
-
-/** The 4 rotated corners of a reference image, mirroring furnitureCorners. */
-export function imageCorners(img: Pick<ReferenceImage, 'x' | 'y' | 'width' | 'height' | 'rotation'>): Point[] {
-  const center = { x: img.x + img.width / 2, y: img.y + img.height / 2 }
-  return rectPoints(img.x, img.y, img.width, img.height).map((p) => rotatePoint(p, center, img.rotation))
-}
 
 /** The rotate handle's world position: a fixed pixel offset above the
  * instance's top-mid edge, then rotated with the instance. */
@@ -73,88 +54,40 @@ export function furnitureRotateHandle(f: FurnitureInstance, ppu: number): Point 
 let lastClickMs = 0
 let lastClickEdge: { roomId: string; edgeIndex: number } | null = null
 
-/** Builds a MultiDragState covering every room/furniture/interior-wall/
- * reference-image in `selectedIds` (plus any interior wall anchored to a
- * selected room), filtered the same way each type's own hit test already
- * filters (invisible/locked entities, or those under a locked parent room,
- * never join a drag). This is the sole drag-construction path for all four
- * body hit tests below, whether `selectedIds` is the whole current selection
- * (item clicked was already part of a >1-item selection) or just the one
- * clicked item (nothing else selected). */
-function buildMultiDragState(
-  selectedIds: string[],
-  project: Project = useProjectStore.getState().project,
-): MultiDragState {
-  const { rooms, interiorWalls, referenceImages } = project
-  // Only the active layout's furniture is editable, so it's the only
-  // furniture any hit test, drag or marquee in this tool ever sees (L1, #28).
-  const furnitureInstances = activeFurnitureInstances(project)
-  const selectedSet = new Set(selectedIds)
-  const roomsById = new Map(rooms.map((r) => [r.id, r]))
-
-  const roomIds = rooms.filter((r) => selectedSet.has(r.id) && r.visible && !r.locked).map((r) => r.id)
-  const roomIdSet = new Set(roomIds)
-
-  const furnitureIds = furnitureInstances
-    .filter((f) => selectedSet.has(f.id) && f.visible && !f.locked)
-    .map((f) => f.id)
-
-  const wallIds = interiorWalls
-    .filter((w) => {
-      const parentRoom = roomsById.get(w.roomId)
-      if (!parentRoom || !parentRoom.visible || parentRoom.locked) return false
-      return roomIdSet.has(w.roomId) || selectedSet.has(w.id)
-    })
-    .map((w) => w.id)
-
-  const imageIds = referenceImages
-    .filter((img) => selectedSet.has(img.id) && img.visible && !img.locked)
-    .map((img) => img.id)
-
-  return { kind: 'multi', roomIds, furnitureIds, wallIds, imageIds, dx: 0, dy: 0 }
+/** What a move or rotate of the selection touches: every live selected
+ * entity, plus interior walls anchored to a selected room. */
+function dragTargets(selectedIds: string[], project: Project): string[] {
+  const selected = new Set(selectedIds)
+  const ids = allEntities(project)
+    .filter(({ kind, entity }) => selected.has(entity.id) && kindDef(kind).live(entity, project))
+    .map(({ entity }) => entity.id)
+  const idSet = new Set(ids)
+  for (const w of project.interiorWalls) {
+    if (!idSet.has(w.id) && idSet.has(w.roomId) && KINDS.interiorWall.live(w, project)) ids.push(w.id)
+  }
+  return ids
 }
 
-/** O7 (#47): the multi-selection bounding box, or null when there isn't one.
- * A box only exists for 2+ selected *selectable* entities - ones that survive
- * buildMultiDragState's locked/hidden filtering - so a selection that is one
- * live item plus a locked one behaves as the single selection it effectively
- * is. `targets` is exactly what a move or rotate of the box would touch
- * (including interior walls anchored to a selected room); `bounds` covers all
- * of it, and `rect` is that padded for drawing/hit-testing at `ppu`. Shared by
- * SelectTool's hit tests and HighlightLayer's drawing so the two can't
- * disagree about where the box is. */
+/** O7 (#47): the multi-selection box, shared with HighlightLayer. Only exists
+ * for 2+ live selected entities (anchored walls ride along but don't count).
+ * `rect` is `bounds` padded for drawing/hit-testing at `ppu`. */
 export function computeSelectionBox(
   selectedIds: string[],
   project: Project,
   ppu: number,
-): { targets: MultiDragState; bounds: Rect; rect: Rect } | null {
+): { ids: string[]; bounds: Rect; rect: Rect } | null {
   if (selectedIds.length < 2) return null
-  const targets = buildMultiDragState(selectedIds, project)
-  const selectedSet = new Set(selectedIds)
-  // Anchored walls ride along but don't count toward "2+ selected".
-  const selectedCount =
-    targets.roomIds.length +
-    targets.furnitureIds.length +
-    targets.imageIds.length +
-    targets.wallIds.filter((id) => selectedSet.has(id)).length
-  if (selectedCount < 2) return null
-
-  const roomIds = new Set(targets.roomIds)
-  const furnitureIds = new Set(targets.furnitureIds)
-  const wallIds = new Set(targets.wallIds)
-  const imageIds = new Set(targets.imageIds)
-  const bounds = selectionBounds({
-    rooms: project.rooms.filter((r) => roomIds.has(r.id)),
-    walls: project.interiorWalls.filter((w) => wallIds.has(w.id)),
-    furniture: activeFurnitureInstances(project).filter((f) => furnitureIds.has(f.id)),
-    images: project.referenceImages.filter((img) => imageIds.has(img.id)),
-  })
+  const ids = dragTargets(selectedIds, project)
+  const selected = new Set(selectedIds)
+  if (ids.filter((id) => selected.has(id)).length < 2) return null
+  const idSet = new Set(ids)
+  const bounds = selectionBounds(
+    allEntities(project)
+      .filter(({ entity }) => idSet.has(entity.id))
+      .flatMap(({ kind, entity }) => kindDef(kind).outline(entity)),
+  )
   if (!bounds) return null
-  return { targets, bounds, rect: selectionBoxRect(bounds, ppu) }
-}
-
-function rotateIds(t: MultiDragState) {
-  return { roomIds: t.roomIds, furnitureIds: t.furnitureIds, wallIds: t.wallIds, imageIds: t.imageIds }
+  return { ids, bounds, rect: selectionBoxRect(bounds, ppu) }
 }
 
 /** Shared onPointerDown tail for all three body hit tests (furniture/wall/
@@ -162,7 +95,7 @@ function rotateIds(t: MultiDragState) {
  * ids into a MultiDragState and enter 'multi' interaction mode. */
 function startMultiDrag(selectedIds: string[], worldPt: Point) {
   const { setDragState, setInteractionMode, setDragAnchorWorld } = useUIStore.getState()
-  setDragState(buildMultiDragState(selectedIds))
+  setDragState({ kind: 'multi', ids: dragTargets(selectedIds, useProjectStore.getState().project), dx: 0, dy: 0 })
   setInteractionMode('multi')
   setDragAnchorWorld(worldPt)
   lastClickEdge = null
@@ -231,7 +164,7 @@ export const SelectTool: ToolHandlers = {
     if (box) {
       const handle = selectionRotateHandle(box.rect, ppu)
       if (distance(rawWorldPt, handle) <= FURNITURE_ROTATE_HANDLE_HIT_THRESHOLD_PX / ppu) {
-        setDragState({ kind: 'multiRotate', ...rotateIds(box.targets), pivot: rectCenter(box.rect), delta: 0 })
+        setDragState({ kind: 'multiRotate', ids: box.ids, pivot: rectCenter(box.rect), delta: 0 })
         setInteractionMode('multiRotate')
         lastClickEdge = null
         return
@@ -639,8 +572,6 @@ export const SelectTool: ToolHandlers = {
     if (mode === 'marquee' && marquee && endPt) {
       const movedWorld = distance(marquee.start, marquee.end)
       const { project } = useProjectStore.getState()
-      const { rooms, interiorWalls, referenceImages } = project
-      const furnitureInstances = activeFurnitureInstances(project)
       const minX = Math.min(marquee.start.x, marquee.end.x)
       const maxX = Math.max(marquee.start.x, marquee.end.x)
       const minY = Math.min(marquee.start.y, marquee.end.y)
@@ -655,41 +586,13 @@ export const SelectTool: ToolHandlers = {
       } else {
         const { lockedLayers } = useUIStore.getState()
 
-        const roomIds = lockedLayers.rooms
-          ? []
-          : rooms
-              .filter((r) => r.visible && !r.locked)
-              .filter((r) => r.points.every(inBox))
-              .map((r) => r.id)
-
-        const furnitureIds = lockedLayers.furniture
-          ? []
-          : furnitureInstances
-              .filter((f) => f.visible && !f.locked)
-              .filter((f) => furnitureCorners(f).every(inBox))
-              .map((f) => f.id)
-
-        // Interior walls belong to their parent room's layer - there's no
-        // separate lockedLayers entry for them, matching the click-select
-        // hit tests above (steps 3/4).
-        const interiorWallIds = lockedLayers.rooms
-          ? []
-          : interiorWalls
-              .filter((w) => {
-                const parentRoom = rooms.find((r) => r.id === w.roomId)
-                return !!parentRoom && parentRoom.visible && !parentRoom.locked
-              })
-              .filter((w) => inBox(w.a) && inBox(w.b))
-              .map((w) => w.id)
-
-        const imageIds = lockedLayers.referenceImages
-          ? []
-          : referenceImages
-              .filter((img) => img.visible && !img.locked)
-              .filter((img) => imageCorners(img).every(inBox))
-              .map((img) => img.id)
-
-        const hitIds = [...roomIds, ...furnitureIds, ...interiorWallIds, ...imageIds]
+        const hitIds = ENTITY_KINDS.filter((kind) => !lockedLayers[kindDef(kind).layer]).flatMap((kind) => {
+          const def = kindDef(kind)
+          return def
+            .list(project)
+            .filter((e) => def.live(e, project) && def.outline(e).every(inBox))
+            .map((e) => e.id)
+        })
 
         if (marquee.additive) {
           const merged = Array.from(new Set([...selectedIds, ...hitIds]))
@@ -719,61 +622,12 @@ export const SelectTool: ToolHandlers = {
     }
 
     if (mode === 'multi' && dragState?.kind === 'multi') {
-      // F2: nothing in projectStore was touched during the drag, so the
-      // still-current room/furniture/wall state *is* the pre-drag original -
-      // commit is just that state translated by the final (dx, dy) once,
-      // rather than replaying a per-frame materialized copy.
+      // The project is still the pre-drag original, so commit it moved once.
       const { dx, dy } = dragState
-      const moved = dx !== 0 || dy !== 0
-      if (moved) {
+      if (dx !== 0 || dy !== 0) {
         const { project } = useProjectStore.getState()
         useHistoryStore.getState().pushSnapshot(project)
-        const roomsById = new Map(project.rooms.map((r) => [r.id, r]))
-        const furnitureById = new Map(activeFurnitureInstances(project).map((f) => [f.id, f]))
-        const wallsById = new Map(project.interiorWalls.map((w) => [w.id, w]))
-        const imagesById = new Map(project.referenceImages.map((img) => [img.id, img]))
-
-        for (const id of dragState.roomIds) {
-          const room = roomsById.get(id)
-          if (room) {
-            useProjectStore
-              .getState()
-              .updateRoom(id, { points: room.points.map((p) => ({ x: p.x + dx, y: p.y + dy })) })
-          }
-        }
-        for (const id of dragState.furnitureIds) {
-          const f = furnitureById.get(id)
-          if (f) useProjectStore.getState().updateFurniture(id, { x: f.x + dx, y: f.y + dy })
-        }
-        for (const id of dragState.wallIds) {
-          const w = wallsById.get(id)
-          if (w) {
-            useProjectStore.getState().updateInteriorWall(id, {
-              a: { x: w.a.x + dx, y: w.a.y + dy },
-              b: { x: w.b.x + dx, y: w.b.y + dy },
-            })
-          }
-        }
-        for (const id of dragState.imageIds) {
-          const img = imagesById.get(id)
-          if (!img) continue
-          // Only x/y move: width/height/rotation are untouched, so a
-          // calibrated image keeps its scale by construction. The calibration
-          // points ride along because they're stored in world space (see
-          // specs/data-model.md) - leaving them behind would make a later
-          // Recalibrate anchor on a point that's no longer on the photo.
-          useProjectStore.getState().updateReferenceImage(id, {
-            x: img.x + dx,
-            y: img.y + dy,
-            calibration: img.calibration
-              ? {
-                  ...img.calibration,
-                  p1: { x: img.calibration.p1.x + dx, y: img.calibration.p1.y + dy },
-                  p2: { x: img.calibration.p2.x + dx, y: img.calibration.p2.y + dy },
-                }
-              : null,
-          })
-        }
+        transformEntities(project, dragState.ids, useProjectStore.getState(), (def, e) => def.translate(e, dx, dy))
       }
       setDragState(null)
       setInteractionMode('idle')
@@ -782,29 +636,11 @@ export const SelectTool: ToolHandlers = {
     }
 
     if (mode === 'multiRotate' && dragState?.kind === 'multiRotate') {
-      // Same shape as the multi-move commit: the project is still the
-      // pre-drag original, so the commit is that state rotated once by the
-      // final delta, under a single undo snapshot.
       const { delta, pivot } = dragState
       if (delta !== 0) {
         const { project } = useProjectStore.getState()
         useHistoryStore.getState().pushSnapshot(project)
-        const patches = rotateSelectionPatches(
-          {
-            rooms: project.rooms,
-            furniture: activeFurnitureInstances(project),
-            walls: project.interiorWalls,
-            images: project.referenceImages,
-          },
-          dragState,
-          pivot,
-          delta,
-        )
-        const store = useProjectStore.getState()
-        for (const r of patches.rooms) store.updateRoom(r.id, { points: r.points })
-        for (const f of patches.furniture) store.updateFurniture(f.id, f.patch)
-        for (const w of patches.walls) store.updateInteriorWall(w.id, w.patch)
-        for (const img of patches.images) store.updateReferenceImage(img.id, img.patch)
+        transformEntities(project, dragState.ids, useProjectStore.getState(), (def, e) => def.rotate(e, pivot, delta))
       }
       setDragState(null)
       setInteractionMode('idle')
