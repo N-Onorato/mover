@@ -30,14 +30,13 @@ import {
  * longer on the canvas. Clearing is what keeps the properties panel, the
  * highlight layer, and `removeEntities` all pointed at what's visible. */
 function clearFurnitureSelection(): void {
-  const { clearSelection, setDragState, setMarquee, setInteractionMode, setDragAnchorWorld } =
+  const { clearSelection, setDragState, setMarquee, setDragAnchorWorld } =
     useUIStore.getState()
   clearSelection()
   // A layout can be switched from a comparison pane mid-gesture; drop any
   // in-flight drag so it can't commit against the layout that just went away.
   setDragState(null)
   setMarquee(null)
-  setInteractionMode('idle')
   setDragAnchorWorld(null)
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import { SelectTool, computeSelectionBox } from './SelectTool'
-import { useUIStore } from '../../store/uiStore'
+import { getInteractionMode, useUIStore } from '../../store/uiStore'
 import { useProjectStore } from '../../store/projectStore'
 import { activeFurnitureInstances } from '../../project/layouts'
 import { useHistoryStore } from '../../store/historyStore'
@@ -90,7 +90,6 @@ describe('SelectTool.onPointerDown furniture hit-testing', () => {
     useUIStore.setState({
       selectedIds: [],
       dragState: null,
-      interactionMode: 'idle',
       dragAnchorWorld: null,
       marquee: null,
       lockedLayers: {
@@ -125,7 +124,7 @@ describe('SelectTool.onPointerDown furniture hit-testing', () => {
     SelectTool.onPointerDown(snappedWorld, clickWorld, 10, { shift: false, ctrl: false })
 
     expect(useUIStore.getState().selectedIds).toEqual([furniture.id])
-    expect(useUIStore.getState().interactionMode).toBe('multi')
+    expect(getInteractionMode(useUIStore.getState())).toBe('multi')
   })
 
   it('still starts a marquee drag when the raw click misses every furniture instance', () => {
@@ -137,7 +136,7 @@ describe('SelectTool.onPointerDown furniture hit-testing', () => {
     const clickWorld = { x: 0, y: 0 }
     SelectTool.onPointerDown(clickWorld, clickWorld, 10, { shift: false, ctrl: false })
 
-    expect(useUIStore.getState().interactionMode).toBe('marquee')
+    expect(getInteractionMode(useUIStore.getState())).toBe('marquee')
     expect(useUIStore.getState().selectedIds).toEqual([])
   })
 })
@@ -147,7 +146,6 @@ describe('SelectTool marquee selection', () => {
     useUIStore.setState({
       selectedIds: [],
       dragState: null,
-      interactionMode: 'idle',
       dragAnchorWorld: null,
       marquee: null,
       lockedLayers: {
@@ -183,7 +181,7 @@ describe('SelectTool marquee selection', () => {
     const empty = { x: -10, y: -10 }
     SelectTool.onPointerDown(empty, empty, 10, { shift: false, ctrl: false })
 
-    expect(useUIStore.getState().interactionMode).toBe('marquee')
+    expect(getInteractionMode(useUIStore.getState())).toBe('marquee')
   })
 
   it('selects rooms, furniture, and interior walls fully inside the drag box together', () => {
@@ -199,7 +197,7 @@ describe('SelectTool marquee selection', () => {
     dragMarquee({ x: -10, y: -10 }, { x: 60, y: 60 })
 
     expect(useUIStore.getState().selectedIds).toEqual(['room-1', 'wall-1', 'furn-1'])
-    expect(useUIStore.getState().interactionMode).toBe('idle')
+    expect(getInteractionMode(useUIStore.getState())).toBe('idle')
     expect(useUIStore.getState().marquee).toBeNull()
   })
 
@@ -234,7 +232,6 @@ describe('SelectTool multi-item drag (#27)', () => {
     useUIStore.setState({
       selectedIds: [],
       dragState: null,
-      interactionMode: 'idle',
       dragAnchorWorld: null,
       marquee: null,
       lockedLayers: {
@@ -275,7 +272,7 @@ describe('SelectTool multi-item drag (#27)', () => {
 
     const clickInsideRoom = { x: 10, y: 10 }
     SelectTool.onPointerDown(clickInsideRoom, clickInsideRoom, 10, { shift: false, ctrl: false })
-    expect(useUIStore.getState().interactionMode).toBe('multi')
+    expect(getInteractionMode(useUIStore.getState())).toBe('multi')
 
     SelectTool.onPointerMove({ x: 15, y: 20 }, 10, { shift: false, ctrl: false })
     SelectTool.onPointerUp({ x: 15, y: 20 }, 10, { shift: false, ctrl: false })
@@ -315,7 +312,7 @@ describe('SelectTool multi-item drag (#27)', () => {
     const click = { x: 13, y: 13 }
     SelectTool.onPointerDown(click, click, 10, { shift: false, ctrl: false })
 
-    expect(useUIStore.getState().interactionMode).toBe('multi')
+    expect(getInteractionMode(useUIStore.getState())).toBe('multi')
     expect(useUIStore.getState().dragState?.kind).toBe('multi')
   })
 
@@ -342,7 +339,7 @@ describe('SelectTool multi-item drag (#27)', () => {
     SelectTool.onPointerUp({ x: 15, y: 20 }, 10, { shift: false, ctrl: false })
 
     expect(useUIStore.getState().selectedIds).toEqual(['room-1', 'furn-1'])
-    expect(useUIStore.getState().interactionMode).toBe('idle')
+    expect(getInteractionMode(useUIStore.getState())).toBe('idle')
     expect(useUIStore.getState().dragState).toBeNull()
 
     // Mirrors MenuBar's handleDeleteSelected.
@@ -364,7 +361,6 @@ describe('SelectTool reference-image click priority (#33)', () => {
     useUIStore.setState({
       selectedIds: [],
       dragState: null,
-      interactionMode: 'idle',
       dragAnchorWorld: null,
       marquee: null,
       lockedLayers: {
@@ -452,7 +448,7 @@ describe('SelectTool reference-image click priority (#33)', () => {
     clickAt({ x: 10, y: 10 })
 
     expect(useUIStore.getState().selectedIds).toEqual([])
-    expect(useUIStore.getState().interactionMode).toBe('marquee')
+    expect(getInteractionMode(useUIStore.getState())).toBe('marquee')
   })
 
   it('ignores an item-locked or hidden image and falls through to a marquee', () => {
@@ -469,7 +465,7 @@ describe('SelectTool reference-image click priority (#33)', () => {
     clickAt({ x: 10, y: 10 })
 
     expect(useUIStore.getState().selectedIds).toEqual([])
-    expect(useUIStore.getState().interactionMode).toBe('marquee')
+    expect(getInteractionMode(useUIStore.getState())).toBe('marquee')
   })
 
   it('marquee-selects a covered image together with the room on top of it', () => {
@@ -496,7 +492,6 @@ describe('SelectTool reference-image drag (#30)', () => {
     useUIStore.setState({
       selectedIds: [],
       dragState: null,
-      interactionMode: 'idle',
       dragAnchorWorld: null,
       marquee: null,
       lockedLayers: {
@@ -532,9 +527,9 @@ describe('SelectTool reference-image drag (#30)', () => {
     const pt = { x: 10, y: 10 }
     SelectTool.onPointerDown(pt, pt, 10, { shift: false, ctrl: false })
 
-    const { dragState, interactionMode, selectedIds } = useUIStore.getState()
+    const { dragState, selectedIds } = useUIStore.getState()
     expect(selectedIds).toEqual(['img-1'])
-    expect(interactionMode).toBe('multi')
+    expect(getInteractionMode(useUIStore.getState())).toBe('multi')
     expect(dragState?.kind).toBe('multi')
     expect(dragState?.kind === 'multi' && dragState.ids).toEqual(['img-1'])
   })
@@ -659,7 +654,6 @@ describe('SelectTool stuck-gesture recovery (#41)', () => {
     useUIStore.setState({
       selectedIds: [],
       dragState: null,
-      interactionMode: 'idle',
       dragAnchorWorld: null,
       marquee: null,
       lockedLayers: {
@@ -694,7 +688,7 @@ describe('SelectTool stuck-gesture recovery (#41)', () => {
     SelectTool.onPointerDown(elsewhere, elsewhere, 10, NO_MODS)
 
     expect(useUIStore.getState().dragState).toBeNull()
-    expect(useUIStore.getState().interactionMode).toBe('marquee')
+    expect(getInteractionMode(useUIStore.getState())).toBe('marquee')
     // Nothing was committed by the abandoned drag, so the entity is exactly
     // where hit-testing believes it is.
     expect(activeFurnitureInstances(useProjectStore.getState().project)[0]).toMatchObject({ x: 10, y: 10 })
@@ -711,7 +705,7 @@ describe('SelectTool stuck-gesture recovery (#41)', () => {
     SelectTool.onPointerDown({ x: 103, y: 103 }, { x: 103, y: 103 }, 10, NO_MODS)
 
     expect(useUIStore.getState().marquee).toBeNull()
-    expect(useUIStore.getState().interactionMode).toBe('multi')
+    expect(getInteractionMode(useUIStore.getState())).toBe('multi')
   })
 
   it('does not move anything when the pointer moves after the gesture has ended', () => {
@@ -739,7 +733,7 @@ describe('SelectTool stuck-gesture recovery (#41)', () => {
 
     expect(useUIStore.getState().selectedIds).toEqual(['furn-1'])
     expect(useUIStore.getState().marquee).toBeNull()
-    expect(useUIStore.getState().interactionMode).toBe('idle')
+    expect(getInteractionMode(useUIStore.getState())).toBe('idle')
   })
 })
 
@@ -776,7 +770,6 @@ describe('SelectTool multi-selection box (#47)', () => {
     useUIStore.setState({
       selectedIds: [],
       dragState: null,
-      interactionMode: 'idle',
       dragAnchorWorld: null,
       marquee: null,
       lockedLayers: {
@@ -827,7 +820,7 @@ describe('SelectTool multi-selection box (#47)', () => {
     const gap = { x: 20, y: 5 } // between the two pieces, touching neither
     SelectTool.onPointerDown(gap, gap, PPU, NO_MODS)
 
-    expect(useUIStore.getState().interactionMode).toBe('multi')
+    expect(getInteractionMode(useUIStore.getState())).toBe('multi')
     expect(useUIStore.getState().dragState).toMatchObject({ kind: 'multi', ids: ['a', 'b'] })
     expect(useUIStore.getState().selectedIds).toEqual(['a', 'b'])
   })
@@ -862,7 +855,7 @@ describe('SelectTool multi-selection box (#47)', () => {
 
     SelectTool.onPointerDown(HANDLE, HANDLE, PPU, NO_MODS)
 
-    expect(useUIStore.getState().interactionMode).toBe('multiRotate')
+    expect(getInteractionMode(useUIStore.getState())).toBe('multiRotate')
     expect(useUIStore.getState().dragState).toMatchObject({
       kind: 'multiRotate',
       ids: ['a', 'b'],
@@ -902,7 +895,7 @@ describe('SelectTool multi-selection box (#47)', () => {
     expect(useHistoryStore.getState().past).toHaveLength(1)
     expect(useUIStore.getState().selectedIds).toEqual(['a', 'b'])
     expect(useUIStore.getState().dragState).toBeNull()
-    expect(useUIStore.getState().interactionMode).toBe('idle')
+    expect(getInteractionMode(useUIStore.getState())).toBe('idle')
   })
 
   it('rotates rooms, a selected interior wall, and a wall anchored to a selected room together', () => {
@@ -1023,7 +1016,7 @@ describe('SelectTool multi-selection box (#47)', () => {
 
     expect(useHistoryStore.getState().past).toHaveLength(0)
     expect(furnitureById('a')).toMatchObject({ x: 0, y: 0, rotation: 0 })
-    expect(useUIStore.getState().interactionMode).toBe('idle')
+    expect(getInteractionMode(useUIStore.getState())).toBe('idle')
   })
 
   it('drops an unfinished rotate on a gesture cancel without committing', () => {
@@ -1046,7 +1039,7 @@ describe('SelectTool multi-selection box (#47)', () => {
     // The single-furniture rotate handle for an unrotated 10x10 piece at the
     // origin: 24px above top-mid, i.e. (5, -2.4).
     SelectTool.onPointerDown({ x: 5, y: -2.4 }, { x: 5, y: -2.4 }, PPU, NO_MODS)
-    expect(useUIStore.getState().interactionMode).toBe('furnitureRotate')
+    expect(getInteractionMode(useUIStore.getState())).toBe('furnitureRotate')
   })
 
   it('does not treat the box handle position as a handle once only one item is selected', () => {
@@ -1054,6 +1047,6 @@ describe('SelectTool multi-selection box (#47)', () => {
     useUIStore.setState({ selectedIds: ['a'] })
 
     SelectTool.onPointerDown(HANDLE, HANDLE, PPU, NO_MODS)
-    expect(useUIStore.getState().interactionMode).toBe('marquee')
+    expect(getInteractionMode(useUIStore.getState())).toBe('marquee')
   })
 })
