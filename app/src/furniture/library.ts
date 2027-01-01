@@ -1,4 +1,4 @@
-import { roundLength } from '../utils/units'
+import { roundLength, toInches, type UnitSystem } from '../utils/units'
 import type {
   FurnitureDefinition,
   FurnitureInstance,
@@ -96,6 +96,7 @@ export function pieceFromInstance(
   instance: FurnitureInstance,
   name: string,
   setId: string | undefined,
+  units: UnitSystem,
   id: string = crypto.randomUUID(),
 ): FurnitureDefinition {
   return {
@@ -104,8 +105,8 @@ export function pieceFromInstance(
     // User pieces aren't filed under a built-in category; their color is
     // saved explicitly, which is all `category` drove for an instance.
     category: 'other',
-    width: roundLength(instance.width),
-    depth: roundLength(instance.depth),
+    width: toInches(roundLength(instance.width), units),
+    depth: toInches(roundLength(instance.depth), units),
     shape: { type: 'rect' },
     tags: [],
     builtIn: false,

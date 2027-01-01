@@ -1,5 +1,6 @@
 import type { FurnitureDefinition } from '../types/project'
 import { definitionDefaults } from '../furniture/catalog'
+import type { UnitSystem } from '../utils/units'
 
 /** O2 (#42): the drag image for catalog / saved-set pieces.
  *
@@ -78,8 +79,10 @@ export function setFurnitureDragImage(
   dataTransfer: DataTransfer,
   def: FurnitureDefinition,
   pixelsPerUnit: number,
+  units: UnitSystem,
 ): void {
-  const layout = computePreviewLayout(def, pixelsPerUnit)
+  const { width, depth, fillColor, label } = definitionDefaults(def, units)
+  const layout = computePreviewLayout({ width, depth }, pixelsPerUnit)
   const canvas = document.createElement('canvas')
   canvas.width = layout.width
   canvas.height = layout.height
@@ -88,7 +91,6 @@ export function setFurnitureDragImage(
 
   // Same color the piece gets when placed (createFurnitureInstance spreads
   // definitionDefaults), and the same label.
-  const { fillColor, label } = definitionDefaults(def)
   ctx.fillStyle = fillColor
   ctx.fillRect(0, 0, layout.width, layout.height)
   // FurnitureLayer's outline; inset by half a pixel so the 1px stroke isn't

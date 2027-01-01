@@ -98,7 +98,7 @@ describe('set and piece editing', () => {
 
 describe('pieceFromInstance', () => {
   it('captures the instance size and color', () => {
-    const piece = pieceFromInstance(makeInstance(), '  Sectional  ', 'set-1', 'piece-1')
+    const piece = pieceFromInstance(makeInstance(), '  Sectional  ', 'set-1', 'imperial', 'piece-1')
     expect(piece).toMatchObject({
       id: 'piece-1',
       name: 'Sectional',
@@ -112,8 +112,8 @@ describe('pieceFromInstance', () => {
 
   it('round-trips: placing the saved piece reproduces what was saved', () => {
     const instance = { ...makeInstance(), cornerRadius: 0.4 }
-    const piece = pieceFromInstance(instance, 'Sectional', 'set-1', 'piece-1')
-    expect(definitionDefaults(piece)).toEqual({
+    const piece = pieceFromInstance(instance, 'Sectional', 'set-1', 'imperial', 'piece-1')
+    expect(definitionDefaults(piece, 'imperial')).toEqual({
       width: instance.width,
       depth: instance.depth,
       fillColor: instance.fillColor,
@@ -257,5 +257,15 @@ describe('groupPieces', () => {
   it('matches a piece name or its set name', () => {
     expect(groupPieces(library, 'sectional')[0].pieces.map((p) => p.id)).toEqual(['a'])
     expect(groupPieces(library, 'office')[0].pieces.map((p) => p.id)).toEqual(['b'])
+  })
+})
+
+describe('pieceFromInstance in metric', () => {
+  it('stores inches and places back at the saved cm size', () => {
+    const instance = { ...makeInstance(), width: 100, depth: 45.5 }
+    const piece = pieceFromInstance(instance, 'Desk', 'set-1', 'metric')
+    expect(piece.width).toBeCloseTo(39.37, 2)
+    const back = definitionDefaults(piece, 'metric')
+    expect([back.width, back.depth]).toEqual([100, 45.5])
   })
 })

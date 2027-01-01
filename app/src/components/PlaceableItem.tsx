@@ -1,7 +1,7 @@
 import type { FurnitureDefinition } from '../types/project'
 import { useUIStore } from '../store/uiStore'
 import { useProjectStore } from '../store/projectStore'
-import { formatLength } from '../utils/units'
+import { formatLength, fromInches } from '../utils/units'
 import { pixelsPerUnitFor } from '../utils/scale'
 import { setFurnitureDragImage } from './dragPreview'
 import type { ReactNode } from 'react'
@@ -34,6 +34,7 @@ export function PlaceableItem({ def, onChosen, actions }: Props) {
       e.dataTransfer,
       def,
       pixelsPerUnitFor(useUIStore.getState().view.scale),
+      units,
     )
     // Dragging is its own placement path - don't leave a stale armed item
     // that would also place on the next canvas click.
@@ -60,7 +61,7 @@ export function PlaceableItem({ def, onChosen, actions }: Props) {
       <div className={styles.itemText}>
         <div className={styles.itemName}>{def.name}</div>
         <div className={styles.itemSize}>
-          {formatLength(def.width, units)} x {formatLength(def.depth, units)}
+          {formatLength(fromInches(def.width, units), units)} x {formatLength(fromInches(def.depth, units), units)}
         </div>
       </div>
       {actions && <div className={styles.itemActions}>{actions}</div>}

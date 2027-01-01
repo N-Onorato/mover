@@ -5,6 +5,17 @@ export function roundLength(value: number): number {
   return Math.round(value * 10) / 10
 }
 
+const CM_PER_INCH = 2.54
+
+/** Catalog and saved-piece sizes are in inches; convert to a project's world unit. */
+export function fromInches(inches: number, units: UnitSystem): number {
+  return units === 'metric' ? roundLength(inches * CM_PER_INCH) : inches
+}
+
+export function toInches(value: number, units: UnitSystem): number {
+  return units === 'metric' ? value / CM_PER_INCH : value
+}
+
 /** One decimal, dropping a trailing .0. */
 function tenths(n: number): string {
   return n.toFixed(1).replace(/\.0$/, '')
