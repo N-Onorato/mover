@@ -17,6 +17,27 @@ export function furnitureCorners(f: Box & Pick<FurnitureInstance, 'rotation'>): 
   return rectPoints(f.x, f.y, f.width, f.depth).map((p) => rotatePoint(p, center, f.rotation))
 }
 
+/** Corner radii: `cornerRadius` of each half-side, so 1 makes an oval. */
+export function furnitureRadii(f: Box & Pick<FurnitureInstance, 'cornerRadius'>): { rx: number; ry: number } {
+  const t = Math.min(1, Math.max(0, f.cornerRadius ?? 0))
+  return { rx: (t * f.width) / 2, ry: (t * f.depth) / 2 }
+}
+
+/** Whether `p` is inside the piece, rounded corners included. */
+export function pointInFurniture(p: Point, f: Box & Pick<FurnitureInstance, 'rotation' | 'cornerRadius'>): boolean {
+  const c = furnitureCenter(f)
+  const l = rotatePoint(p, c, -f.rotation)
+  const dx = Math.abs(l.x - c.x)
+  const dy = Math.abs(l.y - c.y)
+  const hw = f.width / 2
+  const hd = f.depth / 2
+  if (dx > hw || dy > hd) return false
+  const { rx, ry } = furnitureRadii(f)
+  const ex = dx - (hw - rx)
+  const ey = dy - (hd - ry)
+  return ex <= 0 || ey <= 0 || (ex / rx) ** 2 + (ey / ry) ** 2 <= 1
+}
+
 export function imageCorners(img: Pick<ReferenceImage, 'x' | 'y' | 'width' | 'height' | 'rotation'>): Point[] {
   const center = { x: img.x + img.width / 2, y: img.y + img.height / 2 }
   return rectPoints(img.x, img.y, img.width, img.height).map((p) => rotatePoint(p, center, img.rotation))

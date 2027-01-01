@@ -118,6 +118,14 @@ export interface FurnitureRotateDragState {
   currentRotation: number
 }
 
+/** Dragging a corner-radius handle; `corner` indexes TL, TR, BR, BL. */
+export interface FurnitureRadiusDragState {
+  kind: 'furnitureRadius'
+  id: string
+  corner: number
+  current: number
+}
+
 /** Rigid move of the selection (rooms, furniture, interior walls, images),
  * plus interior walls anchored to a selected room. Only the offset is stored;
  * the project isn't touched until pointer-up. */
@@ -144,6 +152,7 @@ export type DragState =
   | InteriorWallEndpointDragState
   | FurnitureResizeDragState
   | FurnitureRotateDragState
+  | FurnitureRadiusDragState
   | MultiDragState
   | MultiRotateDragState
 
@@ -155,6 +164,7 @@ export type InteractionMode =
   | 'interiorWallEndpoint'
   | 'furnitureResize'
   | 'furnitureRotate'
+  | 'furnitureRadius'
   | 'multi'
   | 'multiRotate'
 
@@ -233,6 +243,9 @@ interface UIStore {
   setView: (view: ViewState) => void
   /** Main canvas size in px, kept current by LayoutCanvas. */
   canvasSize: { width: number; height: number }
+  /** Selected piece under the pointer; its radius handles show only then. */
+  hoveredFurnitureId: string | null
+  setHoveredFurnitureId: (id: string | null) => void
   setCanvasSize: (size: { width: number; height: number }) => void
   /** Zoom by `factor` about the world origin, clamped to the allowed range. */
   zoomBy: (factor: number) => void
@@ -436,6 +449,8 @@ export const useUIStore = create<UIStore>((set) => ({
   setView: (view) => set({ view }),
   canvasSize: { width: 800, height: 600 },
   setCanvasSize: (canvasSize) => set({ canvasSize }),
+  hoveredFurnitureId: null,
+  setHoveredFurnitureId: (hoveredFurnitureId) => set({ hoveredFurnitureId }),
   zoomBy: (factor) => set((s) => ({ view: { ...s.view, scale: clampScale(s.view.scale * factor) } })),
 }))
 

@@ -10,7 +10,6 @@ Short backlog. One themed branch/PR per chunk; delete items as they ship. Keep d
 - Metric projects place catalog pieces with inch values as cm (60" sofa -> 60 cm); `definitionDefaults` never converts.
 
 ## Features
-- Circular/ellipse furniture (`FurnitureShape` has an unused `path` variant; only rects render)
 - Clearer Room / Interior Wall onboarding (interior wall silently needs first click inside an unlocked room)
 - Annotations (type kept in schema; tool/layer removed)
 - Doors/windows, room area labels

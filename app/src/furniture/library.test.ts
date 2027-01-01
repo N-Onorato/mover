@@ -111,13 +111,14 @@ describe('pieceFromInstance', () => {
   })
 
   it('round-trips: placing the saved piece reproduces what was saved', () => {
-    const instance = makeInstance()
+    const instance = { ...makeInstance(), cornerRadius: 0.4 }
     const piece = pieceFromInstance(instance, 'Sectional', 'set-1', 'piece-1')
     expect(definitionDefaults(piece)).toEqual({
       width: instance.width,
       depth: instance.depth,
       fillColor: instance.fillColor,
       label: instance.label,
+      cornerRadius: 0.4,
     })
   })
 })

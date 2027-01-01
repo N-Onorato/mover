@@ -122,6 +122,8 @@ export interface FurnitureDefinition {
   /** Saved appearance for user-created pieces. Built-ins leave this unset and
    * fall back to CATEGORY_COLORS. */
   fillColor?: string
+  /** Corner rounding placed pieces start with (FurnitureInstance.cornerRadius). */
+  cornerRadius?: number
   /** Owning furniture set for user-created pieces. Missing or dangling ids
    * render under "Ungrouped". */
   setId?: string
@@ -147,6 +149,8 @@ export interface FurnitureInstance {
   label: string | null
   locked: boolean
   visible: boolean
+  /** Corner rounding, 0 (square) to 1 (full oval). Missing means 0. */
+  cornerRadius?: number
   /** Innermost group holding this piece. */
   groupId?: string | null
 }

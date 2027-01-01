@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest'
-import { SelectTool, computeSelectionBox } from './SelectTool'
+import { SelectTool, computeSelectionBox, furnitureRadiusHandles, radiusFromPointer } from './SelectTool'
 import { getInteractionMode, useUIStore } from '../../store/uiStore'
 import { useProjectStore } from '../../store/projectStore'
 import { activeFurnitureInstances } from '../../project/layouts'
@@ -1048,5 +1048,25 @@ describe('SelectTool multi-selection box (#47)', () => {
 
     SelectTool.onPointerDown(HANDLE, HANDLE, PPU, NO_MODS)
     expect(getInteractionMode(useUIStore.getState())).toBe('marquee')
+  })
+})
+
+describe('radius handles', () => {
+  it('maps a handle position back to its radius', () => {
+    const f = { ...makeFurniture(), x: 0, y: 0, width: 60, depth: 40, rotation: 30, cornerRadius: 0.5 }
+    const handles = furnitureRadiusHandles(f, 10)
+    expect(handles).toHaveLength(4)
+    handles.forEach((h, i) => expect(radiusFromPointer(f, i, h, 10)).toBeCloseTo(0.5))
+  })
+
+  it('tracks hover over the selected piece', () => {
+    const f = makeFurniture({ id: 'h', x: 0, y: 0, width: 20, depth: 20 })
+    useProjectStore.setState((s) => ({ project: { ...s.project, ...furnitureLayoutState([f]) } }))
+    useUIStore.setState({ selectedIds: ['h'], dragState: null, marquee: null, hoveredFurnitureId: null })
+    const mods = { shift: false, ctrl: false }
+    SelectTool.onPointerMove({ x: 10, y: 10 }, 10, mods)
+    expect(useUIStore.getState().hoveredFurnitureId).toBe('h')
+    SelectTool.onPointerMove({ x: 30, y: 10 }, 10, mods)
+    expect(useUIStore.getState().hoveredFurnitureId).toBeNull()
   })
 })

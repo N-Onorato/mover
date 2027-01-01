@@ -1,5 +1,7 @@
 import { Fragment } from 'react'
-import { Layer, Rect, Text } from 'react-konva'
+import { Layer, Shape, Text } from 'react-konva'
+import type { Context } from 'konva/lib/Context'
+import { furnitureRadii } from '../../entities/geometry'
 import { useProjectStore } from '../../store/projectStore'
 import { useUIStore } from '../../store/uiStore'
 import { withFurnitureDragPreview } from './dragPreview'
@@ -32,7 +34,9 @@ export function FurnitureLayer({ pixelsPerUnit: ppu, layoutId }: Props) {
   return (
     <Layer>
       {instances.filter((f) => f.visible).map((f) => {
-        const { x, y, width, depth, rotation } = withFurnitureDragPreview(f, dragState)
+        const live = withFurnitureDragPreview(f, dragState)
+        const { x, y, width, depth, rotation } = live
+        const { rx, ry } = furnitureRadii(live)
 
         const cx = (x + width / 2) * ppu
         const cy = (y + depth / 2) * ppu
@@ -41,14 +45,14 @@ export function FurnitureLayer({ pixelsPerUnit: ppu, layoutId }: Props) {
 
         return (
           <Fragment key={f.id}>
-            <Rect
+            <Shape
               x={cx}
               y={cy}
-              width={w}
-              height={h}
-              offsetX={w / 2}
-              offsetY={h / 2}
               rotation={rotation}
+              sceneFunc={(ctx, shape) => {
+                traceRoundedRect(ctx, w, h, rx * ppu, ry * ppu)
+                ctx.fillStrokeShape(shape)
+              }}
               fill={f.fillColor}
               stroke="#00000055"
               strokeWidth={1}
@@ -77,3 +81,21 @@ export function FurnitureLayer({ pixelsPerUnit: ppu, layoutId }: Props) {
   )
 }
 
+
+/** A w x h box centred on the origin with elliptical rx x ry corners. */
+function traceRoundedRect(ctx: Context, w: number, h: number, rx: number, ry: number) {
+  const x0 = -w / 2
+  const y0 = -h / 2
+  const c = ctx._context
+  c.beginPath()
+  c.moveTo(x0 + rx, y0)
+  c.lineTo(-x0 - rx, y0)
+  c.ellipse(-x0 - rx, y0 + ry, rx, ry, 0, -Math.PI / 2, 0)
+  c.lineTo(-x0, -y0 - ry)
+  c.ellipse(-x0 - rx, -y0 - ry, rx, ry, 0, 0, Math.PI / 2)
+  c.lineTo(x0 + rx, -y0)
+  c.ellipse(x0 + rx, -y0 - ry, rx, ry, 0, Math.PI / 2, Math.PI)
+  c.lineTo(x0, y0 + ry)
+  c.ellipse(x0 + rx, y0 + ry, rx, ry, 0, Math.PI, Math.PI * 1.5)
+  c.closePath()
+}

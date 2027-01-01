@@ -11,6 +11,7 @@ const catalog: FurnitureDefinition[] = [
   { id: 'coffee-table', name: 'Coffee Table', category: 'tables', width: 48, depth: 24, shape: { type: 'rect' }, tags: ['table', 'coffee'], builtIn: true },
   { id: 'dining-table-4', name: 'Dining Table (4-person)', category: 'tables', width: 48, depth: 36, shape: { type: 'rect' }, tags: ['table', 'dining'], builtIn: true },
   { id: 'dining-table-6', name: 'Dining Table (6-person)', category: 'tables', width: 72, depth: 36, shape: { type: 'rect' }, tags: ['table', 'dining'], builtIn: true },
+  { id: 'round-table', name: 'Round Table', category: 'tables', width: 42, depth: 42, cornerRadius: 1, shape: { type: 'rect' }, tags: ['table', 'dining', 'round'], builtIn: true },
   { id: 'desk', name: 'Desk', category: 'tables', width: 60, depth: 30, shape: { type: 'rect' }, tags: ['desk', 'office', 'table'], builtIn: true },
   { id: 'nightstand', name: 'Nightstand', category: 'tables', width: 20, depth: 16, shape: { type: 'rect' }, tags: ['nightstand', 'table', 'bedroom'], builtIn: true },
   // Beds
@@ -73,6 +74,7 @@ export interface FurnitureDefaults {
   depth: number
   fillColor: string
   label: string
+  cornerRadius: number
 }
 
 export function definitionDefaults(def: FurnitureDefinition): FurnitureDefaults {
@@ -81,6 +83,7 @@ export function definitionDefaults(def: FurnitureDefinition): FurnitureDefaults 
     depth: def.depth,
     fillColor: defaultFillColor(def),
     label: def.name,
+    cornerRadius: def.cornerRadius ?? 0,
   }
 }
 
@@ -107,7 +110,8 @@ export function matchesDefault(instance: FurnitureInstance, def: FurnitureDefini
     nearlyEqual(instance.depth, defaults.depth) &&
     // <input type="color"> emits lowercase hex; CATEGORY_COLORS is hand-written.
     instance.fillColor.toLowerCase() === defaults.fillColor.toLowerCase() &&
-    instance.label === defaults.label
+    instance.label === defaults.label &&
+    nearlyEqual(instance.cornerRadius ?? 0, defaults.cornerRadius)
   )
 }
 

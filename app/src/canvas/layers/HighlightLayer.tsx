@@ -7,6 +7,7 @@ import {
   VERTEX_HIT_THRESHOLD_PX,
   FURNITURE_HANDLE_HIT_THRESHOLD_PX,
   furnitureRotateHandle,
+  furnitureRadiusHandles,
 } from '../tools/SelectTool'
 import { selectionRotateHandle, type Rect } from '../tools/multiRotate'
 import { furnitureCorners, imageCorners } from '../../entities/geometry'
@@ -16,6 +17,7 @@ import { wallThresholdWorld } from '../../utils/wallThreshold'
 import { useSelectedEntity } from '../../hooks/useSelectedEntity'
 import { withFurnitureDragPreview, withImageDragPreview, withMoveRotatePreview } from './dragPreview'
 import type { Point } from '../../types/project'
+import { isCoarsePointer } from '../../utils/pointer'
 
 interface Props {
   pixelsPerUnit: number
@@ -123,6 +125,7 @@ export function HighlightLayer({ pixelsPerUnit: ppu }: Props) {
   )
 
   const selected = useSelectedEntity()
+  const hoveredFurnitureId = useUIStore((s) => s.hoveredFurnitureId)
   const selectedRoom = selected?.kind === 'room' ? selected.entity : undefined
   const selectedWallEntity = selected?.kind === 'interiorWall' ? selected.entity : undefined
   // Live drag preview, so handles and outlines track the entity mid-drag.
@@ -215,11 +218,14 @@ export function HighlightLayer({ pixelsPerUnit: ppu }: Props) {
   let furnitureHandles: { x: number; y: number }[] = []
   let rotateHandlePt: { x: number; y: number } | null = null
   let rotateStalk: number[] | null = null
+  let radiusHandles: Point[] = []
 
   if (selectedFurniture && !selectedFurniture.locked) {
     const corners = furnitureCorners(selectedFurniture)
     furnitureOutline = corners.flatMap((p) => [p.x * ppu, p.y * ppu])
     furnitureHandles = corners.map((p) => ({ x: p.x * ppu, y: p.y * ppu }))
+    if (isCoarsePointer || hoveredFurnitureId === selectedFurniture.id || dragState?.kind === 'furnitureRadius')
+      radiusHandles = furnitureRadiusHandles(selectedFurniture, ppu).map((p) => ({ x: p.x * ppu, y: p.y * ppu }))
 
     const rotateHandle = furnitureRotateHandle(selectedFurniture, ppu)
     rotateHandlePt = { x: rotateHandle.x * ppu, y: rotateHandle.y * ppu }
@@ -272,6 +278,9 @@ export function HighlightLayer({ pixelsPerUnit: ppu }: Props) {
           opacity={0.85}
           listening={false}
         />
+      ))}
+      {radiusHandles.map((p, i) => (
+        <Circle key={`radius-handle-${i}`} x={p.x} y={p.y} radius={4} fill="#fff" stroke="#4a9eff" strokeWidth={1.5} listening={false} />
       ))}
       {rotateStalk && <Line points={rotateStalk} stroke="#4caf50" strokeWidth={1} listening={false} />}
       {rotateHandlePt && (

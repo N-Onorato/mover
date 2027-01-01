@@ -287,6 +287,13 @@ function FurnitureProperties({ instance }: { instance: FurnitureInstance }) {
     return true
   }
 
+  function commitRounding(raw: string) {
+    const pct = Number(raw)
+    if (raw.trim() === '' || !Number.isFinite(pct)) return false
+    updateFurniture(instance.id, { cornerRadius: Math.min(100, Math.max(0, pct)) / 100 })
+    return true
+  }
+
   function handleReset() {
     if (!definition) return
     commit((s) => s.updateFurniture(instance.id, resetPatch(definition)))
@@ -306,6 +313,13 @@ function FurnitureProperties({ instance }: { instance: FurnitureInstance }) {
         value={instance.rotation.toFixed(0)}
         onCommit={commitRotation}
       />
+      <UndoableField
+        label="Rounding %"
+        type="number"
+        value={String(Math.round((instance.cornerRadius ?? 0) * 100))}
+        onCommit={commitRounding}
+      />
+      <div className={styles.hint}>100 makes it a circle or oval. Or hover the piece and drag the dots inside its corners.</div>
       <label className={styles.field}>
         <span className={styles.fieldLabel}>Color</span>
         <input
@@ -326,13 +340,13 @@ function FurnitureProperties({ instance }: { instance: FurnitureInstance }) {
           ? 'This item came from a saved piece that no longer exists, so there are no defaults to restore.'
           : isDefault
             ? `Already matches ${definition.name}.`
-            : `Restores the size, color and label of ${definition.name}. Position and rotation stay put.`}
+            : `Restores the size, color, label and rounding of ${definition.name}. Position and rotation stay put.`}
       </div>
       <button className={styles.button} onClick={() => setSaveOpen(true)}>
         Save to set…
       </button>
       <div className={styles.hint}>
-        Keeps this item&rsquo;s size and color as a reusable piece in the catalog&rsquo;s Sets tab.
+        Keeps this item&rsquo;s size, color and rounding as a reusable piece in the catalog&rsquo;s Sets tab.
       </div>
       {saveOpen && <SaveToSetDialog instance={instance} onClose={() => setSaveOpen(false)} />}
     </div>
