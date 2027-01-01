@@ -247,6 +247,7 @@ export function LayoutCanvas() {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
+        onMouseLeave={() => useUIStore.getState().setHoveredFurnitureId(null)}
         onContextMenu={(e) => e.evt.preventDefault()}
       >
         {showGrid && (

@@ -1058,4 +1058,15 @@ describe('radius handles', () => {
     expect(handles).toHaveLength(4)
     handles.forEach((h, i) => expect(radiusFromPointer(f, i, h, 10)).toBeCloseTo(0.5))
   })
+
+  it('tracks hover over the selected piece', () => {
+    const f = makeFurniture({ id: 'h', x: 0, y: 0, width: 20, depth: 20 })
+    useProjectStore.setState((s) => ({ project: { ...s.project, ...furnitureLayoutState([f]) } }))
+    useUIStore.setState({ selectedIds: ['h'], dragState: null, marquee: null, hoveredFurnitureId: null })
+    const mods = { shift: false, ctrl: false }
+    SelectTool.onPointerMove({ x: 10, y: 10 }, 10, mods)
+    expect(useUIStore.getState().hoveredFurnitureId).toBe('h')
+    SelectTool.onPointerMove({ x: 30, y: 10 }, 10, mods)
+    expect(useUIStore.getState().hoveredFurnitureId).toBeNull()
+  })
 })

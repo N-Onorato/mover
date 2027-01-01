@@ -319,7 +319,7 @@ function FurnitureProperties({ instance }: { instance: FurnitureInstance }) {
         value={String(Math.round((instance.cornerRadius ?? 0) * 100))}
         onCommit={commitRounding}
       />
-      <div className={styles.hint}>100 makes it a circle or oval. Or drag the dots inside the corners.</div>
+      <div className={styles.hint}>100 makes it a circle or oval. Or hover the piece and drag the dots inside its corners.</div>
       <label className={styles.field}>
         <span className={styles.fieldLabel}>Color</span>
         <input

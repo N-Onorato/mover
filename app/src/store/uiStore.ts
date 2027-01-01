@@ -243,6 +243,9 @@ interface UIStore {
   setView: (view: ViewState) => void
   /** Main canvas size in px, kept current by LayoutCanvas. */
   canvasSize: { width: number; height: number }
+  /** Selected piece under the pointer; its radius handles show only then. */
+  hoveredFurnitureId: string | null
+  setHoveredFurnitureId: (id: string | null) => void
   setCanvasSize: (size: { width: number; height: number }) => void
   /** Zoom by `factor` about the world origin, clamped to the allowed range. */
   zoomBy: (factor: number) => void
@@ -446,6 +449,8 @@ export const useUIStore = create<UIStore>((set) => ({
   setView: (view) => set({ view }),
   canvasSize: { width: 800, height: 600 },
   setCanvasSize: (canvasSize) => set({ canvasSize }),
+  hoveredFurnitureId: null,
+  setHoveredFurnitureId: (hoveredFurnitureId) => set({ hoveredFurnitureId }),
   zoomBy: (factor) => set((s) => ({ view: { ...s.view, scale: clampScale(s.view.scale * factor) } })),
 }))
 

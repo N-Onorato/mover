@@ -17,6 +17,7 @@ import { wallThresholdWorld } from '../../utils/wallThreshold'
 import { useSelectedEntity } from '../../hooks/useSelectedEntity'
 import { withFurnitureDragPreview, withImageDragPreview, withMoveRotatePreview } from './dragPreview'
 import type { Point } from '../../types/project'
+import { isCoarsePointer } from '../../utils/pointer'
 
 interface Props {
   pixelsPerUnit: number
@@ -124,6 +125,7 @@ export function HighlightLayer({ pixelsPerUnit: ppu }: Props) {
   )
 
   const selected = useSelectedEntity()
+  const hoveredFurnitureId = useUIStore((s) => s.hoveredFurnitureId)
   const selectedRoom = selected?.kind === 'room' ? selected.entity : undefined
   const selectedWallEntity = selected?.kind === 'interiorWall' ? selected.entity : undefined
   // Live drag preview, so handles and outlines track the entity mid-drag.
@@ -222,7 +224,8 @@ export function HighlightLayer({ pixelsPerUnit: ppu }: Props) {
     const corners = furnitureCorners(selectedFurniture)
     furnitureOutline = corners.flatMap((p) => [p.x * ppu, p.y * ppu])
     furnitureHandles = corners.map((p) => ({ x: p.x * ppu, y: p.y * ppu }))
-    radiusHandles = furnitureRadiusHandles(selectedFurniture, ppu).map((p) => ({ x: p.x * ppu, y: p.y * ppu }))
+    if (isCoarsePointer || hoveredFurnitureId === selectedFurniture.id || dragState?.kind === 'furnitureRadius')
+      radiusHandles = furnitureRadiusHandles(selectedFurniture, ppu).map((p) => ({ x: p.x * ppu, y: p.y * ppu }))
 
     const rotateHandle = furnitureRotateHandle(selectedFurniture, ppu)
     rotateHandlePt = { x: rotateHandle.x * ppu, y: rotateHandle.y * ppu }

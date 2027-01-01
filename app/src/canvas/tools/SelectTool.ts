@@ -85,6 +85,16 @@ export function radiusFromPointer(f: FurnitureInstance, corner: number, pt: Poin
   return Math.round(t * 100) / 100
 }
 
+/** Track whether the pointer is over the single selected piece. */
+function updateHover(pt: Point) {
+  const ui = useUIStore.getState()
+  const f = ui.selectedIds.length === 1
+    ? activeFurnitureInstances(useProjectStore.getState().project).find((ff) => ff.id === ui.selectedIds[0])
+    : undefined
+  const id = f && pointInRotatedRect(pt, { x: f.x, y: f.y, width: f.width, height: f.depth }, f.rotation) ? f.id : null
+  if (id !== ui.hoveredFurnitureId) ui.setHoveredFurnitureId(id)
+}
+
 // E3b: double-click-on-wall vertex insertion. Track the last edge that was
 // clicked so a second click within the double-click window on the *same*
 // edge inserts a vertex instead of starting another wall drag.
@@ -492,6 +502,7 @@ export const SelectTool: ToolHandlers = {
     const ui = useUIStore.getState()
     const { dragState, setDragState, marquee, setMarquee, dragAnchorWorld } = ui
     const mode = getInteractionMode(ui)
+    updateHover(worldPt)
 
     if (mode === 'marquee' && marquee) {
       setMarquee({ ...marquee, end: worldPt })
@@ -625,6 +636,7 @@ export const SelectTool: ToolHandlers = {
   },
 
   onPointerUp(worldPt: Point, ppu: number) {
+    queueMicrotask(() => updateHover(worldPt)) // after any selection change below
     const {
       dragState,
       setDragState,
