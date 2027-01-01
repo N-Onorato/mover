@@ -49,8 +49,8 @@ function getModifiers(e: KonvaEventObject<PointerEvent>): PointerModifiers {
 function furnitureLanding(defId: string, screenPos: Point, ctrl: boolean): FurnitureInstance | null {
   const def = resolveDefinition(defId)
   if (!def) return null
-  const instance = createFurnitureInstance(def, toWorld(screenPos, false))
-  const { snapToGrid } = useProjectStore.getState().project.settings
+  const { snapToGrid, units } = useProjectStore.getState().project.settings
+  const instance = createFurnitureInstance(def, toWorld(screenPos, false), units)
   return snapToGrid !== ctrl ? { ...instance, ...snapWorld(instance) } : instance
 }
 

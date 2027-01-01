@@ -1,3 +1,4 @@
+import { fromInches, type UnitSystem } from '../utils/units'
 import type { FurnitureCategory, FurnitureDefinition, FurnitureInstance, Point } from '../types/project'
 
 const catalog: FurnitureDefinition[] = [
@@ -77,10 +78,10 @@ export interface FurnitureDefaults {
   cornerRadius: number
 }
 
-export function definitionDefaults(def: FurnitureDefinition): FurnitureDefaults {
+export function definitionDefaults(def: FurnitureDefinition, units: UnitSystem): FurnitureDefaults {
   return {
-    width: def.width,
-    depth: def.depth,
+    width: fromInches(def.width, units),
+    depth: fromInches(def.depth, units),
     fillColor: defaultFillColor(def),
     label: def.name,
     cornerRadius: def.cornerRadius ?? 0,
@@ -90,8 +91,8 @@ export function definitionDefaults(def: FurnitureDefinition): FurnitureDefaults 
 /** The patch that restores an instance to its definition's defaults.
  * Position and rotation are deliberately absent: resetting is about the piece
  * itself, not about where the user put it or which way they turned it. */
-export function resetPatch(def: FurnitureDefinition): Partial<FurnitureInstance> {
-  return definitionDefaults(def)
+export function resetPatch(def: FurnitureDefinition, units: UnitSystem): Partial<FurnitureInstance> {
+  return definitionDefaults(def, units)
 }
 
 /** Sizes reach an instance through parseLength (`7'3"` -> 87) and through
@@ -103,8 +104,8 @@ function nearlyEqual(a: number, b: number): boolean {
 
 /** True when everything `resetPatch` would write already matches - used to
  * disable the reset control rather than offer a no-op undo entry. */
-export function matchesDefault(instance: FurnitureInstance, def: FurnitureDefinition): boolean {
-  const defaults = definitionDefaults(def)
+export function matchesDefault(instance: FurnitureInstance, def: FurnitureDefinition, units: UnitSystem): boolean {
+  const defaults = definitionDefaults(def, units)
   return (
     nearlyEqual(instance.width, defaults.width) &&
     nearlyEqual(instance.depth, defaults.depth) &&
@@ -115,8 +116,8 @@ export function matchesDefault(instance: FurnitureInstance, def: FurnitureDefini
   )
 }
 
-export function createFurnitureInstance(def: FurnitureDefinition, center: Point): FurnitureInstance {
-  const defaults = definitionDefaults(def)
+export function createFurnitureInstance(def: FurnitureDefinition, center: Point, units: UnitSystem): FurnitureInstance {
+  const defaults = definitionDefaults(def, units)
   return {
     id: crypto.randomUUID(),
     definitionId: def.id,

@@ -61,7 +61,7 @@ export function SaveToSetDialog({ instance, onClose }: Props) {
     if (!canSave) return
     const targetSetId = creatingSet ? createSet(newSetName) : setId
     const existingId = targetPieceId === NEW_PIECE ? undefined : targetPieceId
-    const piece = pieceFromInstance(instance, name, targetSetId, existingId)
+    const piece = pieceFromInstance(instance, name, targetSetId, units, existingId)
     savePiece(piece)
     // The item now *is* an instance of the saved piece, so "Reset to default"
     // means "back to my piece" rather than back to the built-in it started

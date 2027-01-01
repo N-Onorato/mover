@@ -34,14 +34,14 @@ describe('useLibraryStore', () => {
     expect(useLibraryStore.getState().library.sets).toHaveLength(1)
     expect(useLibraryStore.getState().persistError).toBe(true)
 
-    useLibraryStore.getState().savePiece(pieceFromInstance(makeInstance(), 'Sectional', setId))
+    useLibraryStore.getState().savePiece(pieceFromInstance(makeInstance(), 'Sectional', setId, 'imperial'))
     expect(useLibraryStore.getState().library.pieces).toHaveLength(1)
   })
 
   it('merges a loaded project without duplicating on a second open', () => {
     const project = {
       furnitureSets: [{ id: 'set-1', name: 'Office' }],
-      customFurnitureDefs: [pieceFromInstance(makeInstance(), 'Desk', 'set-1', 'piece-1')],
+      customFurnitureDefs: [pieceFromInstance(makeInstance(), 'Desk', 'set-1', 'imperial', 'piece-1')],
     } as unknown as Project
 
     useLibraryStore.getState().mergeFromProject(project)
@@ -53,7 +53,7 @@ describe('useLibraryStore', () => {
 
   it('disarms tap-to-place when the armed piece is deleted', () => {
     const setId = useLibraryStore.getState().createSet('Office')
-    const piece = pieceFromInstance(makeInstance(), 'Desk', setId)
+    const piece = pieceFromInstance(makeInstance(), 'Desk', setId, 'imperial')
     useLibraryStore.getState().savePiece(piece)
 
     useUIStore.getState().setPendingPlacement(piece.id)
@@ -63,7 +63,7 @@ describe('useLibraryStore', () => {
 
   it('disarms tap-to-place when the armed piece goes with its set', () => {
     const setId = useLibraryStore.getState().createSet('Office')
-    const piece = pieceFromInstance(makeInstance(), 'Desk', setId)
+    const piece = pieceFromInstance(makeInstance(), 'Desk', setId, 'imperial')
     useLibraryStore.getState().savePiece(piece)
 
     useUIStore.getState().setPendingPlacement(piece.id)
@@ -73,7 +73,7 @@ describe('useLibraryStore', () => {
 
   it('leaves an armed built-in catalog item alone when a piece is deleted', () => {
     const setId = useLibraryStore.getState().createSet('Office')
-    const piece = pieceFromInstance(makeInstance(), 'Desk', setId)
+    const piece = pieceFromInstance(makeInstance(), 'Desk', setId, 'imperial')
     useLibraryStore.getState().savePiece(piece)
 
     useUIStore.getState().setPendingPlacement('sofa-3')

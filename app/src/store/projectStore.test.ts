@@ -99,7 +99,7 @@ describe('reset to definition defaults', () => {
     }))
 
     const def = findDefinition('sofa-3')!
-    useProjectStore.getState().updateFurniture(instance.id, resetPatch(def))
+    useProjectStore.getState().updateFurniture(instance.id, resetPatch(def, 'imperial'))
 
     const updated = activeFurnitureInstances(useProjectStore.getState().project)[0]
     expect(updated).toMatchObject({ x: 40, y: 60, rotation: 45, width: def.width, label: def.name })

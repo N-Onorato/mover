@@ -259,7 +259,7 @@ function FurnitureProperties({ instance }: { instance: FurnitureInstance }) {
   const pieces = useLibraryStore((s) => s.library.pieces)
   const definition =
     findDefinition(instance.definitionId) ?? findPiece(pieces, instance.definitionId)
-  const isDefault = definition ? matchesDefault(instance, definition) : true
+  const isDefault = definition ? matchesDefault(instance, definition, units) : true
 
   function commitLabel(raw: string) {
     updateFurniture(instance.id, { label: raw.trim() === '' ? null : raw })
@@ -296,7 +296,7 @@ function FurnitureProperties({ instance }: { instance: FurnitureInstance }) {
 
   function handleReset() {
     if (!definition) return
-    commit((s) => s.updateFurniture(instance.id, resetPatch(definition)))
+    commit((s) => s.updateFurniture(instance.id, resetPatch(definition, units)))
   }
 
   return (
